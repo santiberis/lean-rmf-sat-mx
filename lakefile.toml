@@ -1,0 +1,6 @@
+name = "lean-rmf-sat-mx"
+version = "0.1.0"
+defaultTargets = ["RmfSatMx"]
+
+[[lean_lib]]
+name = "RmfSatMx"

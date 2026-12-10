@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SAT RMF 2026 vs. Statute — Lean 4 Conflict &amp; Ultra-Vires Checker</title>
+  <style>
+    :root {
+      --bg: #f6f5f1;
+      --surface: #ffffff;
+      --surface-alt: #f0eee8;
+      --ink: #14171a;
+      --muted: #5a626b;
+      --border: #d9d6cc;
+      --accent: #0f4c5c;
+      --accent-soft: #e6f0f2;
+      --ok: #156d3e;
+      --ok-bg: #e7f6ee;
+      --danger: #b42318;
+      --danger-bg: #fef3f2;
+      --warn: #b54708;
+      --warn-bg: #fffaeb;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    header {
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+    }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 780px;
+    }
+
+    .pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .tab-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 18px;
+      letter-spacing: -0.01em;
+    }
+
+    .card-desc {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--ink);
+      padding: 7px 12px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn:hover { border-color: var(--ink); }
+    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+    .months-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .month-cell {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      background: var(--bg);
+    }
+
+    .month-cell label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: var(--muted);
+    }
+
+    .month-cell .rate-tag {
+      font-family: var(--mono);
+      color: var(--accent);
+    }
+
+    .month-cell input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-family: var(--mono);
+      font-size: 13px;
+      background: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      background: var(--surface-alt);
+    }
+
+    .kpi .k-label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi .k-val {
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi .k-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .verdict {
+      border-radius: 8px;
+      padding: 14px 16px;
+      border: 1px solid;
+      font-size: 14px;
+    }
+
+    .verdict.ok {
+      background: var(--ok-bg);
+      border-color: #abefc6;
+      color: var(--ok);
+    }
+
+    .verdict.danger {
+      background: var(--danger-bg);
+      border-color: #fecdca;
+      color: var(--danger);
+    }
+
+    .verdict.warn {
+      background: var(--warn-bg);
+      border-color: #fedf89;
+      color: var(--warn);
+    }
+
+    .verdict strong { display: block; margin-bottom: 4px; font-size: 15px; }
+
+    .theorem-ref {
+      display: inline-block;
+      margin-top: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(0, 0, 0, 0.06);
+    }
+
+    .csd-stages {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stage {
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: var(--bg);
+      opacity: 0.65;
+    }
+
+    .stage.current {
+      opacity: 1;
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .stage.current.bad {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    .stage.current.good {
+      border-color: var(--ok);
+      background: var(--ok-bg);
+    }
+
+    .stage-title {
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+
+    .stage-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      margin-bottom: 12px;
+    }
+
+    .log-box {
+      font-family: var(--mono);
+      font-size: 12px;
+      background: #14171a;
+      color: #e6edf3;
+      padding: 12px;
+      border-radius: 8px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+
+    .log-box div { margin-bottom: 4px; }
+
+    .check-list {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      cursor: pointer;
+    }
+
+    .check-item input[type="checkbox"] {
+      margin-top: 3px;
+      width: 16px;
+      height: 16px;
+    }
+
+    .check-title { font-weight: 600; font-size: 14px; }
+    .check-meta { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+
+    footer {
+      margin-top: 28px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="eyebrow">lean-rmf-sat-mx &middot; Lean 4.36.0 Kernel-Verified</div>
+      <h1>SAT RMF 2026 vs. Federal Statute Conflict &amp; Ultra-Vires Checker</h1>
+      <p class="subtitle">
+        Interactive verifier backed by 30 kernel-checked Lean 4 theorems (0 <code>sorry</code>, 0 Mathlib) formalizing
+        CPEUM Art. 31 fr. IV, CFF Art. 33 fr. I inc. g), LISR Art. 113-E/113-F vs. RMF Regla 3.13.7,
+        CFF Art. 17-H Bis CSD Restriction, and CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) 0% Export Rules.
+      </p>
+      <div class="pills">
+        <span class="pill">CPEUM Art. 31 fr. IV</span>
+        <span class="pill">CFF Art. 33 fr. I inc. g)</span>
+        <span class="pill">RMF 3.13.7 vs. LISR 113-F</span>
+        <span class="pill">CFF Art. 17-H Bis CSD</span>
+        <span class="pill">LIVA Art. 29 fr. IV(i)</span>
+      </div>
+    </header>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="resico">1. RESICO Lumpiness Simulator</button>
+      <button class="tab-btn" data-tab="csd">2. CFF Art. 17-H Bis CSD Timeline</button>
+      <button class="tab-btn" data-tab="cfdi">3. CFDI 4.0 + 0% IVA Export Audit</button>
+    </div>
+
+    <!-- TAB 1: RESICO -->
+    <section id="tab-resico" class="panel active">
+      <div class="card">
+        <h2>LISR Art. 113-F (Annual) vs. RMF Regla 3.13.7 (Definitive Monthly)</h2>
+        <p class="card-desc">
+          Under CFF Art. 33 fr. I inc. g), an RMF rule is constitutionally valid iff it imposes no greater tax burden than the federal statute.
+          Adjust the 12 monthly MXN revenues below to test when RMF Regla 3.13.7 becomes <em>ultra vires</em>.
+        </p>
+
+        <div class="preset-row">
+          <button class="btn primary" id="preset-lumpy">Lumpy Witness ($600k M1 + $0 × 11)</button>
+          <button class="btn" id="preset-steady">Steady Earner ($50k / month)</button>
+          <button class="btn" id="preset-q4">Seasonal Q4 ($40k × 11 + $400k Dec)</button>
+          <button class="btn" id="preset-zero">Clear All</button>
+        </div>
+
+        <div class="months-grid" id="months-grid"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="k-label">Total Annual Income</div>
+            <div class="k-val" id="resico-total-income">$0</div>
+            <div class="k-sub" id="resico-cap-status">Within $3,500,000 MXN cap</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">LISR Art. 113-F (Annual Statute)</div>
+            <div class="k-val" id="resico-lisr-tax">$0</div>
+            <div class="k-sub" id="resico-lisr-rate">Rate: 1.00%</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">RMF Regla 3.13.7 (Monthly Definitive)</div>
+            <div class="k-val" id="resico-rmf-tax">$0</div>
+            <div class="k-sub">Sum of monthly bracket taxes</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Excess RMF Burden</div>
+            <div class="k-val" id="resico-excess">$0</div>
+            <div class="k-sub" id="resico-excess-sub">RMF − Statute</div>
+          </div>
+        </div>
+
+        <div class="verdict ok" id="resico-verdict"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: CSD -->
+    <section id="tab-csd" class="panel">
+      <div class="card">
+        <h2>CFF Art. 17-H Bis &amp; Art. 17-H — CSD Restriction State Machine</h2>
+        <p class="card-desc">
+          Simulate SAT's temporary restriction of a <em>Certificado de Sello Digital (CSD)</em>, the 40-business-day
+          <em>aclaración</em> restoration rule (next business day per Art. 17-H Bis párr. 3), and SAT's 10-day resolution window.
+        </p>
+
+        <div class="csd-stages" id="csd-stages">
+          <div class="stage" data-stage="active">
+            <div class="stage-title">1. Active CSD</div>
+            <div class="stage-sub">CFDI stamping enabled</div>
+          </div>
+          <div class="stage" data-stage="temporarilyRestricted">
+            <div class="stage-title">2. Temporarily Restricted</div>
+            <div class="stage-sub">Art. 17-H Bis — Stamping blocked</div>
+          </div>
+          <div class="stage" data-stage="restoredPendingResolution">
+            <div class="stage-title">3. Restored (Pending)</div>
+            <div class="stage-sub">Next-day restoration (≤ 40d)</div>
+          </div>
+          <div class="stage" data-stage="permanentlyCancelled">
+            <div class="stage-title">4. Permanently Cancelled</div>
+            <div class="stage-sub">Art. 17-H — Absorbing state</div>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="k-label">Current CSD Status</div>
+            <div class="k-val" id="csd-status-label" style="font-size:17px;">Active</div>
+            <div class="k-sub" id="csd-theorem-label">Initial state</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Can Issue CFDI 4.0?</div>
+            <div class="k-val" id="csd-can-issue">YES</div>
+            <div class="k-sub" id="csd-can-issue-sub">canIssueCFDI = true</div>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <button class="btn danger" id="csd-btn-restrict">1. SAT Triggers Art. 17-H Bis Restriction</button>
+          <button class="btn" id="csd-btn-reset">Reset to Active</button>
+        </div>
+
+        <div class="control-row">
+          <label for="csd-day-input"><strong>Aclaración Day (business days elapsed):</strong></label>
+          <input type="range" id="csd-day-input" min="1" max="50" value="12" />
+          <span id="csd-day-val" style="font-family:var(--mono);font-weight:700;">Day 12</span>
+          <button class="btn primary" id="csd-btn-aclaracion">2a. File Aclaración</button>
+          <button class="btn danger" id="csd-btn-expire">2b. Window Expires Without Filing</button>
+        </div>
+
+        <div class="control-row">
+          <strong>3. SAT Resolution (10-business-day statutory window):</strong>
+          <button class="btn primary" id="csd-btn-fav">SAT Resolves Favorable</button>
+          <button class="btn danger" id="csd-btn-unfav">SAT Resolves Unfavorable</button>
+        </div>
+
+        <div class="log-box" id="csd-log"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CFDI -->
+    <section id="tab-cfdi" class="panel">
+      <div class="card">
+        <h2>CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) — 0% IVA Export Audit Matrix</h2>
+        <p class="card-desc">
+          Verify all five mandatory statutory and Anexo 20 attributes required to defend 0% IVA on exported services.
+          Every missing field invalidates 0% treatment and exposes the invoice to 16% domestic IVA.
+        </p>
+
+        <div class="control-row">
+          <label for="cfdi-amount"><strong>Invoice Subtotal (MXN):</strong></label>
+          <input type="number" id="cfdi-amount" value="500000" min="0" step="10000" style="padding:6px 10px;font-family:var(--mono);border:1px solid var(--border);border-radius:6px;width:160px;" />
+        </div>
+
+        <div class="check-list" id="cfdi-checklist">
+          <label class="check-item">
+            <input type="checkbox" id="chk-rfc" checked />
+            <div>
+              <div class="check-title">Generic Foreign RFC = <code>XEXX010101000</code></div>
+              <div class="check-meta">Theorem: missing_xexx_rfc_invalidates_zero_rate</div>
+            </div>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="chk-obj" checked />
+            <div>
+              <div class="check-title">Concepto <code>ObjetoImp = "02"</code> (Sí objeto de impuesto)</div>
+              <div class="check-meta">Theorem: missing_objeto_imp_02_invalidates_zero_rate</div>
+            </div>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="chk-tasa" checked />
+            <div>
+              <div class="check-title">Traslado IVA <code>TipoFactor = Tasa</code>, <code>TasaOCuota = 0.000000</code></div>
+              <div class="check-meta">Theorem: missing_tasa_cero_invalidates_zero_rate</div>
+            </div>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="chk-wire" checked />
+            <div>
+              <div class="check-title">Wire Payment Originating from Foreign Bank Account (LIVA Art. 29 fr. IV)</div>
+              <div class="check-meta">Theorem: missing_foreign_wire_invalidates_zero_rate</div>
+            </div>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="chk-exp" checked />
+            <div>
+              <div class="check-title">Valid CFDI 4.0 <code>Exportacion</code> Attribute (Anexo 20)</div>
+              <div class="check-meta">Theorem: missing_exportacion_attr_invalidates_zero_rate</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="k-label">Effective IVA Rate</div>
+            <div class="k-val" id="cfdi-rate">0%</div>
+            <div class="k-sub" id="cfdi-rate-sub">LIVA Art. 29 fr. IV inc. i)</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">IVA Contingency Exposure</div>
+            <div class="k-val" id="cfdi-exposure">$0 MXN</div>
+            <div class="k-sub">16% domestic IVA risk if audited</div>
+          </div>
+        </div>
+
+        <div class="verdict ok" id="cfdi-verdict"></div>
+      </div>
+    </section>
+
+    <footer>
+      <span>MIT License &middot; 100% Original Lean 4 Formalization (0 sorry, 0 native_decide)</span>
+      <span>Modules: RmfSatMx.Hierarchy &middot; RmfSatMx.ResicoRMF &middot; RmfSatMx.CSDAndCFDI</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      const RESICO_CAP = 3500000;
+
+      function fmtMxn(n) {
+        return "$" + Math.round(n).toLocaleString("en-US") + " MXN";
+      }
+
+      function monthlyRateBps(income) {
+        if (income <= 25000) return 100;
+        if (income <= 50000) return 110;
+        if (income <= 83333) return 150;
+        if (income <= 208333) return 200;
+        return 250;
+      }
+
+      function annualRateBps(income) {
+        if (income <= 300000) return 100;
+        if (income <= 600000) return 110;
+        if (income <= 1000000) return 150;
+        if (income <= 2500000) return 200;
+        return 250;
+      }
+
+      function taxMxn(income, bps) {
+        return Math.floor((income * bps) / 10000);
+      }
+
+      // Tabs
+      const tabBtns = document.querySelectorAll(".tab-btn");
+      const panels = document.querySelectorAll(".panel");
+      tabBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const target = btn.getAttribute("data-tab");
+          tabBtns.forEach(function (b) { b.classList.toggle("active", b === btn); });
+          panels.forEach(function (p) { p.classList.toggle("active", p.id === "tab-" + target); });
+        });
+      });
+
+      // --- TAB 1: RESICO ---
+      const monthsGrid = document.getElementById("months-grid");
+      const monthInputs = [];
+      const monthRateTags = [];
+
+      MONTHS.forEach(function (name, idx) {
+        const cell = document.createElement("div");
+        cell.className = "month-cell";
+        const lbl = document.createElement("label");
+        const spanName = document.createElement("span");
+        spanName.textContent = "M" + (idx + 1) + " (" + name + ")";
+        const spanRate = document.createElement("span");
+        spanRate.className = "rate-tag";
+        spanRate.textContent = "1.00%";
+        lbl.appendChild(spanName);
+        lbl.appendChild(spanRate);
+
+        const inp = document.createElement("input");
+        inp.type = "number";
+        inp.min = "0";
+        inp.step = "5000";
+        inp.value = idx === 0 ? "600000" : "0";
+        inp.addEventListener("input", renderResico);
+
+        cell.appendChild(lbl);
+        cell.appendChild(inp);
+        monthsGrid.appendChild(cell);
+        monthInputs.push(inp);
+        monthRateTags.push(spanRate);
+      });
+
+      function setLedger(arr) {
+        arr.forEach(function (v, i) { monthInputs[i].value = String(v); });
+        renderResico();
+      }
+
+      document.getElementById("preset-lumpy").addEventListener("click", function () {
+        setLedger([600000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+      });
+      document.getElementById("preset-steady").addEventListener("click", function () {
+        setLedger([50000, 50000, 50000, 50000, 50000, 50000, 50000, 50000, 50000, 50000, 50000, 50000]);
+      });
+      document.getElementById("preset-q4").addEventListener("click", function () {
+        setLedger([40000, 40000, 40000, 40000, 40000, 40000, 40000, 40000, 40000, 40000, 40000, 400000]);
+      });
+      document.getElementById("preset-zero").addEventListener("click", function () {
+        setLedger([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+      });
+
+      function renderResico() {
+        let total = 0;
+        let rmfTax = 0;
+        for (let i = 0; i < 12; i++) {
+          const val = Math.max(0, Math.floor(Number(monthInputs[i].value) || 0));
+          const bps = monthlyRateBps(val);
+          monthRateTags[i].textContent = (bps / 100).toFixed(2) + "%";
+          total += val;
+          rmfTax += taxMxn(val, bps);
+        }
+        const annBps = annualRateBps(total);
+        const lisrTax = taxMxn(total, annBps);
+        const excess = rmfTax - lisrTax;
+
+        document.getElementById("resico-total-income").textContent = fmtMxn(total);
+        document.getElementById("resico-cap-status").textContent =
+          total <= RESICO_CAP ? "Eligible (≤ $3,500,000 MXN cap)" : "Exceeds $3,500,000 MXN RESICO cap";
+        document.getElementById("resico-lisr-tax").textContent = fmtMxn(lisrTax);
+        document.getElementById("resico-lisr-rate").textContent = "Annual bracket: " + (annBps / 100).toFixed(2) + "%";
+        document.getElementById("resico-rmf-tax").textContent = fmtMxn(rmfTax);
+        document.getElementById("resico-excess").textContent = (excess >= 0 ? "+" : "") + fmtMxn(excess);
+
+        const verdict = document.getElementById("resico-verdict");
+        if (excess > 0) {
+          verdict.className = "verdict danger";
+          verdict.innerHTML =
+            "<strong>ULTRA VIRES (¬ rmfLawful) — Excess Burden of " + fmtMxn(excess) + "</strong>" +
+            "Mandatory definitive monthly payments under RMF Regla 3.13.7 exceed LISR Art. 113-F annual tax, violating " +
+            "CPEUM Art. 31 fr. IV and CFF Art. 33 fr. I inc. g). Taxpayer retains statutory right to annual reconciliation." +
+            "<br/><span class='theorem-ref'>Lean 4: lumpy_earner_rmf_3_13_7_creates_excess_burden &middot; constitutional_supremacy_blocks_burden</span>";
+        } else {
+          verdict.className = "verdict ok";
+          verdict.innerHTML =
+            "<strong>LAWFUL (rmfLawful) — Zero Excess Tax Burden</strong>" +
+            "RMF Regla 3.13.7 imposes no greater tax than LISR Art. 113-F, acting as a pure compliance simplification under CFF Art. 33 fr. I inc. g)." +
+            "<br/><span class='theorem-ref'>Lean 4: steady_earner_rmf_3_13_7_neutral &middot; steady_earner_rmf_3_13_7_lawful</span>";
+        }
+      }
+
+      // --- TAB 2: CSD ---
+      let csdState = "active";
+      let csdTheorem = "Initial state";
+      const csdLog = document.getElementById("csd-log");
+      const dayInput = document.getElementById("csd-day-input");
+      const dayVal = document.getElementById("csd-day-val");
+
+      function appendLog(msg) {
+        const div = document.createElement("div");
+        div.textContent = "[" + new Date().toLocaleTimeString() + "] " + msg;
+        csdLog.prepend(div);
+      }
+
+      function renderCSD() {
+        const canIssue = csdState === "active" || csdState === "restoredPendingResolution";
+        const labels = {
+          active: "Active",
+          temporarilyRestricted: "Temporarily Restricted",
+          restoredPendingResolution: "Restored (Pending SAT)",
+          permanentlyCancelled: "Permanently Cancelled"
+        };
+
+        document.getElementById("csd-status-label").textContent = labels[csdState];
+        document.getElementById("csd-theorem-label").textContent = csdTheorem;
+        document.getElementById("csd-can-issue").textContent = canIssue ? "YES" : "NO (BLOCKED)";
+        document.getElementById("csd-can-issue-sub").textContent = "canIssueCFDI = " + String(canIssue);
+
+        document.querySelectorAll(".stage").forEach(function (el) {
+          const st = el.getAttribute("data-stage");
+          el.classList.remove("current", "good", "bad");
+          if (st === csdState) {
+            el.classList.add("current");
+            if (canIssue) el.classList.add("good");
+            else el.classList.add("bad");
+          }
+        });
+      }
+
+      dayInput.addEventListener("input", function () {
+        dayVal.textContent = "Day " + dayInput.value;
+      });
+
+      document.getElementById("csd-btn-reset").addEventListener("click", function () {
+        csdState = "active";
+        csdTheorem = "Reset to Active";
+        appendLog("Reset CSD state machine → active");
+        renderCSD();
+      });
+
+      document.getElementById("csd-btn-restrict").addEventListener("click", function () {
+        if (csdState === "active") {
+          csdState = "temporarilyRestricted";
+          csdTheorem = "restriction_halts_invoicing";
+          appendLog("SAT triggered Art. 17-H Bis restriction → temporarilyRestricted (CFDI blocked)");
+        } else {
+          appendLog("No transition: restriction applies from active state (current: " + csdState + ")");
+        }
+        renderCSD();
+      });
+
+      document.getElementById("csd-btn-aclaracion").addEventListener("click", function () {
+        const d = Number(dayInput.value);
+        if (csdState === "temporarilyRestricted") {
+          if (d <= 40) {
+            csdState = "restoredPendingResolution";
+            csdTheorem = "timely_aclaracion_restores_invoicing_next_day";
+            appendLog("Filed aclaración on Day " + d + " (≤ 40) → restoredPendingResolution (next-business-day invoicing restored!)");
+          } else {
+            csdState = "permanentlyCancelled";
+            csdTheorem = "missed_40_day_window_triggers_permanent_cancellation";
+            appendLog("Filed aclaración late on Day " + d + " (> 40) → permanentlyCancelled under Art. 17-H");
+          }
+        } else if (csdState === "permanentlyCancelled") {
+          csdTheorem = "cancelled_csd_is_absorbing";
+          appendLog("Absorbing state: permanentlyCancelled cannot be restored via aclaración");
+        } else {
+          appendLog("Aclaración applies when temporarilyRestricted (current: " + csdState + ")");
+        }
+        renderCSD();
+      });
+
+      document.getElementById("csd-btn-expire").addEventListener("click", function () {
+        const d = Number(dayInput.value);
+        if (csdState === "temporarilyRestricted") {
+          if (d > 40) {
+            csdState = "permanentlyCancelled";
+            csdTheorem = "missed_40_day_window_triggers_permanent_cancellation";
+            appendLog("40-day window expired (Day " + d + " > 40) → permanentlyCancelled under Art. 17-H");
+          } else {
+            appendLog("Window not yet expired on Day " + d + " (≤ 40); still temporarilyRestricted");
+          }
+        } else {
+          appendLog("Deadline expiry applies when temporarilyRestricted");
+        }
+        renderCSD();
+      });
+
+      document.getElementById("csd-btn-fav").addEventListener("click", function () {
+        if (csdState === "restoredPendingResolution") {
+          csdState = "active";
+          csdTheorem = "favorable_resolution_restores_active";
+          appendLog("SAT resolved favorably (≤ 10 days) → active");
+        } else {
+          appendLog("SAT resolution applies in restoredPendingResolution state");
+        }
+        renderCSD();
+      });
+
+      document.getElementById("csd-btn-unfav").addEventListener("click", function () {
+        if (csdState === "restoredPendingResolution") {
+          csdState = "permanentlyCancelled";
+          csdTheorem = "unfavorable_resolution_cancels_csd";
+          appendLog("SAT resolved unfavorably → permanentlyCancelled (Art. 17-H)");
+        } else {
+          appendLog("SAT resolution applies in restoredPendingResolution state");
+        }
+        renderCSD();
+      });
+
+      // --- TAB 3: CFDI ---
+      const cfdiChecks = [
+        { id: "chk-rfc", label: "Generic Foreign RFC (XEXX010101000)", thm: "missing_xexx_rfc_invalidates_zero_rate" },
+        { id: "chk-obj", label: "ObjetoImp = \"02\"", thm: "missing_objeto_imp_02_invalidates_zero_rate" },
+        { id: "chk-tasa", label: "IVA Tasa 0.000000", thm: "missing_tasa_cero_invalidates_zero_rate" },
+        { id: "chk-wire", label: "Foreign Bank Wire", thm: "missing_foreign_wire_invalidates_zero_rate" },
+        { id: "chk-exp", label: "CFDI 4.0 Exportacion Attr", thm: "missing_exportacion_attr_invalidates_zero_rate" }
+      ];
+
+      function renderCFDI() {
+        const amount = Math.max(0, Number(document.getElementById("cfdi-amount").value) || 0);
+        const missing = cfdiChecks.filter(function (c) { return !document.getElementById(c.id).checked; });
+        const compliant = missing.length === 0;
+        const rate = compliant ? 0 : 16;
+        const exposure = compliant ? 0 : amount * 0.16;
+
+        document.getElementById("cfdi-rate").textContent = rate + "%";
+        document.getElementById("cfdi-rate-sub").textContent = compliant ? "LIVA Art. 29 fr. IV inc. i) compliant" : "Reclassified to 16% domestic IVA";
+        document.getElementById("cfdi-exposure").textContent = fmtMxn(exposure);
+
+        const verdict = document.getElementById("cfdi-verdict");
+        if (compliant) {
+          verdict.className = "verdict ok";
+          verdict.innerHTML =
+            "<strong>0% IVA EXPORT QUALIFIED (qualifiesZeroRateExport)</strong>" +
+            "All five LIVA Art. 29 fr. IV inc. i) and CFDI 4.0 Anexo 20 requirements are satisfied." +
+            "<br/><span class='theorem-ref'>Lean 4: complete_cfdi_export_qualifies_zero_rate</span>";
+        } else {
+          const thms = missing.map(function (m) { return m.thm; }).join(" &middot; ");
+          const names = missing.map(function (m) { return m.label; }).join(", ");
+          verdict.className = "verdict danger";
+          verdict.innerHTML =
+            "<strong>0% EXPORT INVALIDATED — 16% IVA EXPOSURE (" + fmtMxn(exposure) + ")</strong>" +
+            "Missing required element(s): " + names + "." +
+            "<br/><span class='theorem-ref'>Lean 4: " + thms + " &middot; invalid_export_triggers_16_pct_iva</span>";
+        }
+      }
+
+      document.getElementById("cfdi-amount").addEventListener("input", renderCFDI);
+      cfdiChecks.forEach(function (c) {
+        document.getElementById(c.id).addEventListener("change", renderCFDI);
+      });
+
+      // Init
+      renderResico();
+      appendLog("CSD state machine initialized in active state.");
+      renderCSD();
+      renderCFDI();
+    })();
+  </script>
+</body>
+</html>

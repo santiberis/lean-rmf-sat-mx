@@ -1,0 +1,51 @@
+# lean-rmf-sat-mx
+
+The first **Lean 4** formalization of **Mexico's SAT *Resolución Miscelánea Fiscal* (RMF 2026)** vs. **LISR / LIVA / CFF** statutory hierarchy and constitutional legality (*Principio de Legalidad Tributaria*, **CPEUM Art. 31 fr. IV** & **CFF Art. 33 fr. I inc. g)**).
+
+- **Lean Toolchain:** `leanprover/lean4:v4.36.0`
+- **Dependencies:** Zero (no Mathlib, 100% core Lean 4)
+- **Proof Integrity:** **30 kernel-verified theorems**, `0 sorry`, `0 native_decide`, `0 warnings`
+- **License:** MIT
+
+## Architecture
+
+| Module | Legal Scope | Theorems |
+| --- | --- | ---: |
+| `RmfSatMx/Hierarchy.lean` | CPEUM Art. 31 fr. IV & CFF Art. 33 fr. I inc. g) Normative Hierarchy (`NormRank`, `rmfLawful`, `isUltraVires`, `enforceableTax`) | 8 |
+| `RmfSatMx/ResicoRMF.lean` | RESICO Personas Físicas: LISR Art. 113-E / 113-F vs. RMF Regla 3.13.7 Lumpiness Asymmetry | 9 |
+| `RmfSatMx/CSDAndCFDI.lean` | CFF Art. 17-H Bis / 17-H CSD Restriction State Machine + CFDI 4.0 / LIVA Art. 29 fr. IV inc. i) 0% Export Audit Matrix | 13 |
+| `RmfSatMx.lean` | Root library entrypoint importing all 3 modules | — |
+| `docs/index.html` | Zero-dependency interactive SAT RMF 2026 vs. Statute Conflict & Ultra-Vires Checker | — |
+
+## Key Formalized Results
+
+### 1. Constitutional & Statutory Supremacy (`RmfSatMx/Hierarchy.lean`)
+Under **CFF Art. 33 fr. I inc. g)** and **CPEUM Art. 31 fr. IV**, an SAT *Resolución Miscelánea Fiscal* rule is lawful iff it creates **no greater tax burden** and **no stricter disqualification** than the underlying federal statute:
+```lean
+def rmfLawful (statute rmf : TaxRuleEffect) : Prop :=
+  rmf.taxPayable ≤ statute.taxPayable ∧ (statute.eligible = true → rmf.eligible = true)
+```
+Proven theorems include `ultra_vires_iff_exceeds_statute`, `beneficial_rmf_always_lawful`, `constitutional_supremacy_blocks_burden`, `stricter_disqualification_is_ultra_vires`, and `effective_tax_capped_by_statute`.
+
+### 2. RESICO Lumpiness Asymmetry (`RmfSatMx/ResicoRMF.lean`)
+- **`steady_earner_rmf_3_13_7_neutral`**: For any constant monthly income `m`, RMF Regla 3.13.7 (definitive monthly payments, no annual return) produces the exact same tax as LISR Art. 113-F annual reconciliation — a pure compliance benefit (`steady_earner_rmf_3_13_7_lawful`).
+- **`lumpy_earner_rmf_3_13_7_creates_excess_burden`**: Constructive witness earning `$600,000 MXN` in 1 month and `$0` in 11 months pays **`$15,000 MXN`** (`2.50%`) under RMF Regla 3.13.7 vs. **`$6,600 MXN`** (`1.10%`) under LISR Art. 113-F — an exact **`$8,400 MXN` excess burden**, proving `¬ rmfLawful` and `isUltraVires` if enforced mandatorily without statutory annual reconciliation.
+
+### 3. CSD Restriction State Machine & CFDI 4.0 0% Export Matrix (`RmfSatMx/CSDAndCFDI.lean`)
+- **`timely_aclaracion_restores_invoicing_next_day`**: Filing *aclaración* within `≤ 40` business days restores CFDI issuance on the next business day (CFF Art. 17-H Bis párr. 3) pending SAT's 10-day resolution window.
+- **`missed_40_day_window_triggers_permanent_cancellation`**: Exceeding 40 business days without *aclaración* triggers permanent CSD cancellation under CFF Art. 17-H (`cancelled_csd_is_absorbing`).
+- **CFDI 4.0 + LIVA Art. 29 fr. IV inc. i)**: Proves individually that omitting `XEXX010101000`, `ObjetoImp = "02"`, `IVA Tasa 0%`, wire payment from a foreign bank account, or a valid `Exportacion` attribute invalidates 0% export treatment and triggers 16% domestic IVA exposure (`invalid_export_triggers_16_pct_iva`).
+
+## Build & Verify
+
+```bash
+lake clean
+lake build
+```
+
+## Interactive Verifier
+
+Open `docs/index.html` directly in any browser (zero external dependencies) to run:
+1. **RESICO Lumpiness Simulator** (LISR Art. 113-F vs. RMF Regla 3.13.7)
+2. **CFF Art. 17-H Bis CSD Restriction Timeline**
+3. **CFDI 4.0 + 0% IVA Export Audit Matrix**
