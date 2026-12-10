@@ -4,144 +4,414 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>SAT RMF 2026 vs. Statute — Lean 4 Conflict &amp; Ultra-Vires Checker</title>
+  <title>lean-rmf-sat-mx — SAT RMF 2026 vs. Statute Conflict &amp; Ultra-Vires Checker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #f6f5f1;
-      --surface: #ffffff;
-      --surface-alt: #f0eee8;
-      --ink: #14171a;
-      --muted: #5a626b;
-      --border: #d9d6cc;
-      --accent: #0f4c5c;
-      --accent-soft: #e6f0f2;
-      --ok: #156d3e;
-      --ok-bg: #e7f6ee;
-      --danger: #b42318;
-      --danger-bg: #fef3f2;
-      --warn: #b54708;
-      --warn-bg: #fffaeb;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --bg: #0A0C10;
+      --surface: #11141B;
+      --surface-2: #171B24;
+      --line: rgba(255, 255, 255, 0.08);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --ink: #F3F5F8;
+      --muted: #94A3B8;
+      --ok: #10B981;
+      --ok-bg: rgba(16, 185, 129, 0.12);
+      --ok-line: rgba(16, 185, 129, 0.32);
+      --warn: #F59E0B;
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --warn-line: rgba(245, 158, 11, 0.34);
+      --danger: #EF4444;
+      --danger-bg: rgba(239, 68, 68, 0.12);
+      --danger-line: rgba(239, 68, 68, 0.35);
+      --focus: #38BDF8;
+      --focus-bg: rgba(56, 189, 248, 0.12);
+      --focus-line: rgba(56, 189, 248, 0.36);
+
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      --dur-press: 90ms;
+      --dur-ui: 180ms;
+      --dur-enter: 280ms;
+      --ease-out: cubic-bezier(.2, .8, .2, 1);
+
+      --radius: 10px;
+      --radius-sm: 6px;
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      background: var(--bg);
+      color: var(--ink);
+      color-scheme: dark;
+    }
 
     body {
       margin: 0;
       font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.55;
       background: var(--bg);
       color: var(--ink);
-      line-height: 1.5;
       -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
     }
 
-    .wrap {
-      max-width: 1080px;
+    a {
+      color: var(--focus);
+      text-decoration: none;
+      transition: color var(--dur-ui) var(--ease-out);
+    }
+
+    a:hover { color: #7DD3FC; }
+
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--ink);
+    }
+
+    /* Sticky Top Navigation */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(10, 12, 16, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .topbar-inner {
+      max-width: 1200px;
       margin: 0 auto;
-      padding: 28px 20px 64px;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
     }
 
-    header {
-      border-bottom: 2px solid var(--ink);
-      padding-bottom: 18px;
-      margin-bottom: 22px;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
     }
 
-    .eyebrow {
+    .brand-title {
+      font-family: var(--mono);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .brand-ver {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .kernel-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ok);
+      background: var(--ok-bg);
+      border: 1px solid var(--ok-line);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .kernel-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok);
+      flex-shrink: 0;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      transition: border-color var(--dur-ui) var(--ease-out), background-color var(--dur-ui) var(--ease-out);
+    }
+
+    .nav-link:hover {
+      border-color: var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+    }
+
+    /* Compendium Switcher */
+    .compendium { position: relative; }
+
+    .compendium summary {
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
       font-family: var(--mono);
       font-size: 12px;
-      letter-spacing: 0.06em;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color var(--dur-ui) var(--ease-out), background-color var(--dur-ui) var(--ease-out);
+    }
+
+    .compendium summary::-webkit-details-marker { display: none; }
+
+    .compendium summary:hover,
+    .compendium[open] summary {
+      border-color: var(--focus-line);
+      background: var(--focus-bg);
+      color: var(--focus);
+    }
+
+    .compendium-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 8px);
+      width: 320px;
+      max-width: calc(100vw - 32px);
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius);
+      padding: 8px;
+      z-index: 80;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .compendium-head {
+      font-family: var(--mono);
+      font-size: 10px;
       text-transform: uppercase;
-      color: var(--accent);
-      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      padding: 6px 10px 8px;
+      border-bottom: 1px solid var(--line);
       margin-bottom: 6px;
     }
 
-    h1 {
-      margin: 0 0 8px;
-      font-size: 28px;
-      letter-spacing: -0.02em;
-      line-height: 1.2;
+    .compendium-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 44px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      color: var(--ink);
+      transition: background-color var(--dur-ui) var(--ease-out);
     }
 
-    .subtitle {
+    .compendium-item:hover { background: var(--surface-2); color: var(--ink); }
+
+    .compendium-item.current {
+      background: var(--focus-bg);
+      border: 1px solid var(--focus-line);
+    }
+
+    .compendium-name {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      display: block;
+    }
+
+    .compendium-desc {
+      font-size: 11px;
+      color: var(--muted);
+      display: block;
+    }
+
+    .compendium-tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      color: var(--focus);
+      background: var(--focus-bg);
+      flex-shrink: 0;
+    }
+
+    /* Main Layout */
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 22px 20px 64px;
+    }
+
+    .hero-head { margin-bottom: 18px; }
+
+    .hero-head h1 {
+      margin: 0 0 6px;
+      font-size: clamp(22px, 2.8vw, 30px);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+    }
+
+    .hero-sub {
       margin: 0;
       color: var(--muted);
       font-size: 14px;
-      max-width: 780px;
+      max-width: 860px;
     }
 
-    .pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 12px;
+    /* Top KPI Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 20px;
     }
 
-    .pill {
-      font-family: var(--mono);
-      font-size: 11px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
+    .kpi-card {
       background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .kpi-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .kpi-val {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      margin: 4px 0 3px;
       color: var(--ink);
     }
 
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+
+    /* Tabs */
     .tabs {
       display: flex;
       gap: 8px;
       flex-wrap: wrap;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 14px;
     }
 
     .tab-btn {
       appearance: none;
-      border: 1px solid var(--border);
+      min-height: 44px;
+      padding: 0 15px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line);
       background: var(--surface);
-      color: var(--ink);
-      padding: 10px 16px;
-      border-radius: 8px;
-      font-size: 14px;
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.12s ease, border-color 0.12s ease;
+      transition: color var(--dur-ui) var(--ease-out), background-color var(--dur-ui) var(--ease-out), border-color var(--dur-ui) var(--ease-out), transform var(--dur-press) var(--ease-out);
     }
 
     .tab-btn:hover {
-      border-color: var(--accent);
+      color: var(--ink);
+      border-color: var(--line-strong);
+      background: var(--surface-2);
     }
 
+    .tab-btn:active { transform: scale(0.985); }
+
     .tab-btn.active {
-      background: var(--ink);
-      color: #fff;
-      border-color: var(--ink);
+      background: var(--focus-bg);
+      color: var(--focus);
+      border-color: var(--focus-line);
     }
 
     .panel { display: none; }
-    .panel.active { display: block; }
+    .panel.active {
+      display: block;
+      animation: panelEnter var(--dur-enter) var(--ease-out);
+    }
 
+    @keyframes panelEnter {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Card */
     .card {
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
       padding: 20px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .card h2 {
       margin: 0 0 6px;
       font-size: 18px;
-      letter-spacing: -0.01em;
+      font-weight: 700;
+      letter-spacing: -0.02em;
     }
 
     .card-desc {
       margin: 0 0 16px;
       color: var(--muted);
       font-size: 13px;
+      max-width: 820px;
     }
 
+    /* Buttons */
     .preset-row {
       display: flex;
       flex-wrap: wrap;
@@ -151,157 +421,209 @@
 
     .btn {
       appearance: none;
-      border: 1px solid var(--border);
-      background: var(--surface-alt);
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
       color: var(--ink);
-      padding: 7px 12px;
-      border-radius: 6px;
+      font-family: var(--sans);
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      transition: border-color var(--dur-ui) var(--ease-out), background-color var(--dur-ui) var(--ease-out), color var(--dur-ui) var(--ease-out), transform var(--dur-press) var(--ease-out);
     }
 
-    .btn:hover { border-color: var(--ink); }
-    .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn:hover {
+      border-color: var(--focus-line);
+      background: var(--focus-bg);
+      color: var(--focus);
+    }
 
+    .btn:active { transform: scale(0.985); }
+
+    .btn.primary {
+      background: var(--focus-bg);
+      color: var(--focus);
+      border-color: var(--focus-line);
+    }
+
+    .btn.primary:hover {
+      background: rgba(56, 189, 248, 0.2);
+    }
+
+    .btn.danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: var(--danger-line);
+    }
+
+    .btn.danger:hover {
+      background: rgba(239, 68, 68, 0.2);
+    }
+
+    /* Months Grid */
     .months-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: 10px;
       margin-bottom: 18px;
     }
 
     .month-cell {
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
       padding: 10px;
-      background: var(--bg);
+      background: var(--surface-2);
     }
 
     .month-cell label {
       display: flex;
       justify-content: space-between;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 600;
-      margin-bottom: 5px;
+      margin-bottom: 6px;
       color: var(--muted);
     }
 
     .month-cell .rate-tag {
       font-family: var(--mono);
-      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      color: var(--focus);
     }
 
     .month-cell input {
       width: 100%;
-      padding: 6px 8px;
-      border: 1px solid var(--border);
+      min-height: 44px;
+      padding: 0 8px;
+      border: 1px solid var(--line-strong);
       border-radius: 5px;
       font-family: var(--mono);
-      font-size: 13px;
-      background: #fff;
       font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      background: var(--bg);
+      color: var(--ink);
+      transition: border-color var(--dur-ui) var(--ease-out);
     }
 
+    .month-cell input:focus {
+      outline: none;
+      border-color: var(--focus);
+    }
+
+    /* Live KPI Grid inside panels */
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
       margin-bottom: 16px;
     }
 
     .kpi {
-      border: 1px solid var(--border);
-      border-radius: 8px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
       padding: 14px;
-      background: var(--surface-alt);
+      background: var(--surface-2);
     }
 
     .kpi .k-label {
-      font-size: 12px;
+      font-family: var(--mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
       color: var(--muted);
       margin-bottom: 4px;
     }
 
     .kpi .k-val {
       font-family: var(--mono);
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
+      color: var(--ink);
     }
 
     .kpi .k-sub {
       font-size: 12px;
       color: var(--muted);
-      margin-top: 2px;
+      margin-top: 3px;
     }
 
+    /* Verdict Banner */
     .verdict {
-      border-radius: 8px;
-      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      padding: 16px;
       border: 1px solid;
-      font-size: 14px;
+      font-size: 13px;
     }
 
     .verdict.ok {
       background: var(--ok-bg);
-      border-color: #abefc6;
+      border-color: var(--ok-line);
       color: var(--ok);
     }
 
     .verdict.danger {
       background: var(--danger-bg);
-      border-color: #fecdca;
+      border-color: var(--danger-line);
       color: var(--danger);
     }
 
     .verdict.warn {
       background: var(--warn-bg);
-      border-color: #fedf89;
+      border-color: var(--warn-line);
       color: var(--warn);
     }
 
-    .verdict strong { display: block; margin-bottom: 4px; font-size: 15px; }
+    .verdict strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 14px;
+      font-family: var(--mono);
+    }
 
     .theorem-ref {
       display: inline-block;
       margin-top: 8px;
       font-family: var(--mono);
-      font-size: 12px;
-      padding: 2px 7px;
+      font-size: 11px;
+      padding: 3px 8px;
       border-radius: 4px;
-      background: rgba(0, 0, 0, 0.06);
+      background: rgba(10, 12, 16, 0.55);
+      border: 1px solid var(--line);
+      color: var(--ink);
     }
 
+    /* CSD State Machine */
     .csd-stages {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 10px;
       margin-bottom: 16px;
     }
 
     .stage {
-      border: 2px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-      background: var(--bg);
-      opacity: 0.65;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      background: var(--surface-2);
+      opacity: 0.5;
+      transition: opacity var(--dur-ui) var(--ease-out), border-color var(--dur-ui) var(--ease-out), background-color var(--dur-ui) var(--ease-out);
     }
 
     .stage.current {
       opacity: 1;
-      border-color: var(--accent);
-      background: var(--accent-soft);
+      border-color: var(--focus-line);
+      background: var(--focus-bg);
     }
 
     .stage.current.bad {
-      border-color: var(--danger);
+      border-color: var(--danger-line);
       background: var(--danger-bg);
     }
 
     .stage.current.good {
-      border-color: var(--ok);
+      border-color: var(--ok-line);
       background: var(--ok-bg);
     }
 
@@ -321,26 +643,55 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 12px;
-      padding: 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--bg);
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
       margin-bottom: 12px;
+    }
+
+    input[type="range"] {
+      min-height: 44px;
+      accent-color: var(--focus);
+      cursor: pointer;
+    }
+
+    input[type="number"] {
+      min-height: 44px;
+      padding: 0 12px;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 14px;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--focus);
     }
 
     .log-box {
       font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
       font-size: 12px;
-      background: #14171a;
-      color: #e6edf3;
-      padding: 12px;
-      border-radius: 8px;
-      max-height: 180px;
+      background: var(--bg);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      max-height: 190px;
       overflow-y: auto;
     }
 
-    .log-box div { margin-bottom: 4px; }
+    .log-box div {
+      margin-bottom: 5px;
+      color: var(--ink);
+    }
 
+    /* CFDI Checklist */
     .check-list {
       display: grid;
       gap: 10px;
@@ -350,59 +701,141 @@
     .check-item {
       display: flex;
       align-items: flex-start;
-      gap: 10px;
-      padding: 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: var(--bg);
+      gap: 12px;
+      min-height: 44px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      cursor: pointer;
+      transition: border-color var(--dur-ui) var(--ease-out);
+    }
+
+    .check-item:hover { border-color: var(--line-strong); }
+
+    .check-item input[type="checkbox"] {
+      margin-top: 2px;
+      width: 18px;
+      height: 18px;
+      accent-color: var(--ok);
+      flex-shrink: 0;
       cursor: pointer;
     }
 
-    .check-item input[type="checkbox"] {
-      margin-top: 3px;
-      width: 16px;
-      height: 16px;
-    }
-
-    .check-title { font-weight: 600; font-size: 14px; }
-    .check-meta { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .check-title { font-weight: 600; font-size: 13px; }
+    .check-meta { font-size: 11px; color: var(--muted); font-family: var(--mono); margin-top: 2px; }
 
     footer {
-      margin-top: 28px;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      font-family: var(--mono);
       font-size: 12px;
       color: var(--muted);
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
+    }
+
+    @media (max-width: 960px) {
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .months-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .csd-stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 640px) {
+      .topbar-inner { padding: 10px 14px; }
+      .wrap { padding: 16px 14px 48px; }
+      .months-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .csd-stages { grid-template-columns: 1fr; }
+      .nav-link, .compendium summary { min-height: 44px; }
+      .compendium-menu { right: auto; left: 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <div class="eyebrow">lean-rmf-sat-mx &middot; Lean 4.36.0 Kernel-Verified</div>
-      <h1>SAT RMF 2026 vs. Federal Statute Conflict &amp; Ultra-Vires Checker</h1>
-      <p class="subtitle">
-        Interactive verifier backed by 30 kernel-checked Lean 4 theorems (0 <code>sorry</code>, 0 Mathlib) formalizing
-        CPEUM Art. 31 fr. IV, CFF Art. 33 fr. I inc. g), LISR Art. 113-E/113-F vs. RMF Regla 3.13.7,
-        CFF Art. 17-H Bis CSD Restriction, and CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) 0% Export Rules.
-      </p>
-      <div class="pills">
-        <span class="pill">CPEUM Art. 31 fr. IV</span>
-        <span class="pill">CFF Art. 33 fr. I inc. g)</span>
-        <span class="pill">RMF 3.13.7 vs. LISR 113-F</span>
-        <span class="pill">CFF Art. 17-H Bis CSD</span>
-        <span class="pill">LIVA Art. 29 fr. IV(i)</span>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-title">lean-rmf-sat-mx</span>
+        <span class="brand-ver">2026</span>
+        <span class="kernel-pill"><span class="kernel-dot"></span>Lean 4.36.0 &middot; 0 sorry &middot; MIT</span>
       </div>
-    </header>
+      <div class="topbar-actions">
+        <a class="nav-link" href="https://github.com/santiberis/lean-rmf-sat-mx" target="_blank" rel="noopener">GitHub Repo</a>
+        <details class="compendium">
+          <summary>Compendium (7) &#9662;</summary>
+          <nav class="compendium-menu" aria-label="Formal Verification Compendium">
+            <div class="compendium-head">santiberis.github.io &middot; Live Interactive Apps</div>
+            <a class="compendium-item" href="https://santiberis.github.io/lean-latam-law/">
+              <span><span class="compendium-name">lean-latam-law</span><span class="compendium-desc">5-Country LATAM Atlas, 11 L0 Holes &amp; 2026 MX Payroll</span></span>
+            </a>
+            <a class="compendium-item current" href="https://santiberis.github.io/lean-rmf-sat-mx/">
+              <span><span class="compendium-name">lean-rmf-sat-mx</span><span class="compendium-desc">SAT RMF 2026 Ultra-Vires, RESICO &amp; CSD Checker</span></span>
+              <span class="compendium-tag">HERE</span>
+            </a>
+            <a class="compendium-item" href="https://santiberis.github.io/lean-usmca/">
+              <span><span class="compendium-name">lean-usmca</span><span class="compendium-desc">6-Chapter USMCA / T-MEC 2026 Treaty Engine</span></span>
+            </a>
+            <a class="compendium-item" href="https://santiberis.github.io/godel-americas/">
+              <span><span class="compendium-name">godel-americas</span><span class="compendium-desc">35-State OAS Constitutional Loophole Atlas</span></span>
+            </a>
+            <a class="compendium-item" href="https://santiberis.github.io/lean-lex/">
+              <span><span class="compendium-name">lean-lex</span><span class="compendium-desc">Paraconsistent, Bitemporal &amp; Defeasible Legal DSL</span></span>
+            </a>
+            <a class="compendium-item" href="https://santiberis.github.io/lean-agent-guard/">
+              <span><span class="compendium-name">lean-agent-guard</span><span class="compendium-desc">Formal Guardrails &amp; Policy Proofs for AI Agents</span></span>
+            </a>
+            <a class="compendium-item" href="https://santiberis.github.io/unhobble-bench/">
+              <span><span class="compendium-name">unhobble-bench</span><span class="compendium-desc">Deterministic Verification Benchmark Suite</span></span>
+            </a>
+          </nav>
+        </details>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="hero-head">
+      <h1>SAT RMF 2026 vs. Federal Statute Conflict &amp; Ultra-Vires Checker</h1>
+      <p class="hero-sub">30 kernel-checked Lean 4 theorems formalizing CPEUM Art. 31 fr. IV, CFF Art. 33 fr. I inc. g), LISR Art. 113-E/113-F vs. RMF Regla 3.13.7, CFF Art. 17-H Bis CSD restriction, and CFDI 4.0 + LIVA Art. 29 fr. IV(i) 0% export rules.</p>
+    </div>
+
+    <section class="kpi-strip" aria-label="Verification Summary">
+      <div class="kpi-card">
+        <div class="kpi-label">Lean Theorems</div>
+        <div class="kpi-val" style="color: var(--ok);">30</div>
+        <div class="kpi-sub">0 sorry &middot; 0 Mathlib</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Lumpy Witness Excess</div>
+        <div class="kpi-val" style="color: var(--danger);">+$8,400</div>
+        <div class="kpi-sub">RMF 3.13.7 vs. LISR 113-F</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">CSD Statutory Windows</div>
+        <div class="kpi-val">40d / 10d</div>
+        <div class="kpi-sub">CFF Art. 17-H Bis machine</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">CFDI 4.0 Export Gates</div>
+        <div class="kpi-val">5 / 5</div>
+        <div class="kpi-sub">0% vs. 16% IVA audit</div>
+      </div>
+    </section>
 
     <div class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="resico">1. RESICO Lumpiness Simulator</button>
-      <button class="tab-btn" data-tab="csd">2. CFF Art. 17-H Bis CSD Timeline</button>
-      <button class="tab-btn" data-tab="cfdi">3. CFDI 4.0 + 0% IVA Export Audit</button>
+      <button class="tab-btn active" role="tab" aria-selected="true" data-tab="resico">1. RESICO Lumpiness Simulator</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="csd">2. CFF Art. 17-H Bis CSD Timeline</button>
+      <button class="tab-btn" role="tab" aria-selected="false" data-tab="cfdi">3. CFDI 4.0 + 0% IVA Export Audit</button>
     </div>
 
     <!-- TAB 1: RESICO -->
@@ -415,13 +848,11 @@
         </p>
 
         <div class="preset-row">
-          <button class="btn primary" id="preset-lumpy">Lumpy Witness ($600k M1 + $0 × 11)</button>
+          <button class="btn primary" id="preset-lumpy">Lumpy Witness ($600k M1 + $0 &times; 11)</button>
           <button class="btn" id="preset-steady">Steady Earner ($50k / month)</button>
-          <button class="btn" id="preset-q4">Seasonal Q4 ($40k × 11 + $400k Dec)</button>
+          <button class="btn" id="preset-q4">Seasonal Q4 ($40k &times; 11 + $400k Dec)</button>
           <button class="btn" id="preset-zero">Clear All</button>
         </div>
-
-        <div class="months-grid" id="months-grid"></div>
 
         <div class="kpi-grid">
           <div class="kpi">
@@ -442,21 +873,23 @@
           <div class="kpi">
             <div class="k-label">Excess RMF Burden</div>
             <div class="k-val" id="resico-excess">$0</div>
-            <div class="k-sub" id="resico-excess-sub">RMF − Statute</div>
+            <div class="k-sub" id="resico-excess-sub">RMF &minus; Statute</div>
           </div>
         </div>
 
-        <div class="verdict ok" id="resico-verdict"></div>
+        <div class="verdict ok" id="resico-verdict" style="margin-bottom: 18px;"></div>
+
+        <div class="months-grid" id="months-grid"></div>
       </div>
     </section>
 
     <!-- TAB 2: CSD -->
     <section id="tab-csd" class="panel">
       <div class="card">
-        <h2>CFF Art. 17-H Bis &amp; Art. 17-H — CSD Restriction State Machine</h2>
+        <h2>CFF Art. 17-H Bis &amp; Art. 17-H &mdash; CSD Restriction State Machine</h2>
         <p class="card-desc">
           Simulate SAT's temporary restriction of a <em>Certificado de Sello Digital (CSD)</em>, the 40-business-day
-          <em>aclaración</em> restoration rule (next business day per Art. 17-H Bis párr. 3), and SAT's 10-day resolution window.
+          <em>aclaraci&oacute;n</em> restoration rule (next business day per Art. 17-H Bis p&aacute;rr. 3), and SAT's 10-day resolution window.
         </p>
 
         <div class="csd-stages" id="csd-stages">
@@ -466,22 +899,22 @@
           </div>
           <div class="stage" data-stage="temporarilyRestricted">
             <div class="stage-title">2. Temporarily Restricted</div>
-            <div class="stage-sub">Art. 17-H Bis — Stamping blocked</div>
+            <div class="stage-sub">Art. 17-H Bis &mdash; Stamping blocked</div>
           </div>
           <div class="stage" data-stage="restoredPendingResolution">
             <div class="stage-title">3. Restored (Pending)</div>
-            <div class="stage-sub">Next-day restoration (≤ 40d)</div>
+            <div class="stage-sub">Next-day restoration (&le; 40d)</div>
           </div>
           <div class="stage" data-stage="permanentlyCancelled">
             <div class="stage-title">4. Permanently Cancelled</div>
-            <div class="stage-sub">Art. 17-H — Absorbing state</div>
+            <div class="stage-sub">Art. 17-H &mdash; Absorbing state</div>
           </div>
         </div>
 
         <div class="kpi-grid">
           <div class="kpi">
             <div class="k-label">Current CSD Status</div>
-            <div class="k-val" id="csd-status-label" style="font-size:17px;">Active</div>
+            <div class="k-val" id="csd-status-label" style="font-size: 18px;">Active</div>
             <div class="k-sub" id="csd-theorem-label">Initial state</div>
           </div>
           <div class="kpi">
@@ -497,10 +930,10 @@
         </div>
 
         <div class="control-row">
-          <label for="csd-day-input"><strong>Aclaración Day (business days elapsed):</strong></label>
+          <label for="csd-day-input"><strong>Aclaraci&oacute;n Day (business days elapsed):</strong></label>
           <input type="range" id="csd-day-input" min="1" max="50" value="12" />
-          <span id="csd-day-val" style="font-family:var(--mono);font-weight:700;">Day 12</span>
-          <button class="btn primary" id="csd-btn-aclaracion">2a. File Aclaración</button>
+          <span id="csd-day-val" style="font-family: var(--mono); font-weight: 700; min-width: 58px;">Day 12</span>
+          <button class="btn primary" id="csd-btn-aclaracion">2a. File Aclaraci&oacute;n</button>
           <button class="btn danger" id="csd-btn-expire">2b. Window Expires Without Filing</button>
         </div>
 
@@ -517,7 +950,7 @@
     <!-- TAB 3: CFDI -->
     <section id="tab-cfdi" class="panel">
       <div class="card">
-        <h2>CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) — 0% IVA Export Audit Matrix</h2>
+        <h2>CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) &mdash; 0% IVA Export Audit Matrix</h2>
         <p class="card-desc">
           Verify all five mandatory statutory and Anexo 20 attributes required to defend 0% IVA on exported services.
           Every missing field invalidates 0% treatment and exposes the invoice to 16% domestic IVA.
@@ -525,7 +958,7 @@
 
         <div class="control-row">
           <label for="cfdi-amount"><strong>Invoice Subtotal (MXN):</strong></label>
-          <input type="number" id="cfdi-amount" value="500000" min="0" step="10000" style="padding:6px 10px;font-family:var(--mono);border:1px solid var(--border);border-radius:6px;width:160px;" />
+          <input type="number" id="cfdi-amount" value="500000" min="0" step="10000" style="width: 180px;" />
         </div>
 
         <div class="check-list" id="cfdi-checklist">
@@ -539,7 +972,7 @@
           <label class="check-item">
             <input type="checkbox" id="chk-obj" checked />
             <div>
-              <div class="check-title">Concepto <code>ObjetoImp = "02"</code> (Sí objeto de impuesto)</div>
+              <div class="check-title">Concepto <code>ObjetoImp = &quot;02&quot;</code> (S&iacute; objeto de impuesto)</div>
               <div class="check-meta">Theorem: missing_objeto_imp_02_invalidates_zero_rate</div>
             </div>
           </label>
@@ -584,10 +1017,10 @@
     </section>
 
     <footer>
-      <span>MIT License &middot; 100% Original Lean 4 Formalization (0 sorry, 0 native_decide)</span>
       <span>Modules: RmfSatMx.Hierarchy &middot; RmfSatMx.ResicoRMF &middot; RmfSatMx.CSDAndCFDI</span>
+      <span>MIT License &copy; 2026 santiberis</span>
     </footer>
-  </div>
+  </main>
 
   <script>
     (function () {
@@ -626,7 +1059,11 @@
       tabBtns.forEach(function (btn) {
         btn.addEventListener("click", function () {
           const target = btn.getAttribute("data-tab");
-          tabBtns.forEach(function (b) { b.classList.toggle("active", b === btn); });
+          tabBtns.forEach(function (b) {
+            const active = b === btn;
+            b.classList.toggle("active", active);
+            b.setAttribute("aria-selected", active ? "true" : "false");
+          });
           panels.forEach(function (p) { p.classList.toggle("active", p.id === "tab-" + target); });
         });
       });
@@ -653,6 +1090,7 @@
         inp.min = "0";
         inp.step = "5000";
         inp.value = idx === 0 ? "600000" : "0";
+        inp.setAttribute("aria-label", "Month " + (idx + 1) + " (" + name + ") revenue MXN");
         inp.addEventListener("input", renderResico);
 
         cell.appendChild(lbl);
@@ -696,24 +1134,26 @@
 
         document.getElementById("resico-total-income").textContent = fmtMxn(total);
         document.getElementById("resico-cap-status").textContent =
-          total <= RESICO_CAP ? "Eligible (≤ $3,500,000 MXN cap)" : "Exceeds $3,500,000 MXN RESICO cap";
+          total <= RESICO_CAP ? "Eligible (<= $3,500,000 MXN cap)" : "Exceeds $3,500,000 MXN RESICO cap";
         document.getElementById("resico-lisr-tax").textContent = fmtMxn(lisrTax);
         document.getElementById("resico-lisr-rate").textContent = "Annual bracket: " + (annBps / 100).toFixed(2) + "%";
         document.getElementById("resico-rmf-tax").textContent = fmtMxn(rmfTax);
-        document.getElementById("resico-excess").textContent = (excess >= 0 ? "+" : "") + fmtMxn(excess);
+        const excessEl = document.getElementById("resico-excess");
+        excessEl.textContent = (excess >= 0 ? "+" : "") + fmtMxn(excess);
+        excessEl.style.color = excess > 0 ? "var(--danger)" : "var(--ok)";
 
         const verdict = document.getElementById("resico-verdict");
         if (excess > 0) {
           verdict.className = "verdict danger";
           verdict.innerHTML =
-            "<strong>ULTRA VIRES (¬ rmfLawful) — Excess Burden of " + fmtMxn(excess) + "</strong>" +
+            "<strong>ULTRA VIRES (not rmfLawful) &mdash; Excess Burden of " + fmtMxn(excess) + "</strong>" +
             "Mandatory definitive monthly payments under RMF Regla 3.13.7 exceed LISR Art. 113-F annual tax, violating " +
             "CPEUM Art. 31 fr. IV and CFF Art. 33 fr. I inc. g). Taxpayer retains statutory right to annual reconciliation." +
             "<br/><span class='theorem-ref'>Lean 4: lumpy_earner_rmf_3_13_7_creates_excess_burden &middot; constitutional_supremacy_blocks_burden</span>";
         } else {
           verdict.className = "verdict ok";
           verdict.innerHTML =
-            "<strong>LAWFUL (rmfLawful) — Zero Excess Tax Burden</strong>" +
+            "<strong>LAWFUL (rmfLawful) &mdash; Zero Excess Tax Burden</strong>" +
             "RMF Regla 3.13.7 imposes no greater tax than LISR Art. 113-F, acting as a pure compliance simplification under CFF Art. 33 fr. I inc. g)." +
             "<br/><span class='theorem-ref'>Lean 4: steady_earner_rmf_3_13_7_neutral &middot; steady_earner_rmf_3_13_7_lawful</span>";
         }
@@ -743,7 +1183,9 @@
 
         document.getElementById("csd-status-label").textContent = labels[csdState];
         document.getElementById("csd-theorem-label").textContent = csdTheorem;
-        document.getElementById("csd-can-issue").textContent = canIssue ? "YES" : "NO (BLOCKED)";
+        const canEl = document.getElementById("csd-can-issue");
+        canEl.textContent = canIssue ? "YES" : "NO (BLOCKED)";
+        canEl.style.color = canIssue ? "var(--ok)" : "var(--danger)";
         document.getElementById("csd-can-issue-sub").textContent = "canIssueCFDI = " + String(canIssue);
 
         document.querySelectorAll(".stage").forEach(function (el) {
@@ -764,7 +1206,7 @@
       document.getElementById("csd-btn-reset").addEventListener("click", function () {
         csdState = "active";
         csdTheorem = "Reset to Active";
-        appendLog("Reset CSD state machine → active");
+        appendLog("Reset CSD state machine -> active");
         renderCSD();
       });
 
@@ -772,7 +1214,7 @@
         if (csdState === "active") {
           csdState = "temporarilyRestricted";
           csdTheorem = "restriction_halts_invoicing";
-          appendLog("SAT triggered Art. 17-H Bis restriction → temporarilyRestricted (CFDI blocked)");
+          appendLog("SAT triggered Art. 17-H Bis restriction -> temporarilyRestricted (CFDI blocked)");
         } else {
           appendLog("No transition: restriction applies from active state (current: " + csdState + ")");
         }
@@ -785,17 +1227,17 @@
           if (d <= 40) {
             csdState = "restoredPendingResolution";
             csdTheorem = "timely_aclaracion_restores_invoicing_next_day";
-            appendLog("Filed aclaración on Day " + d + " (≤ 40) → restoredPendingResolution (next-business-day invoicing restored!)");
+            appendLog("Filed aclaracion on Day " + d + " (<= 40) -> restoredPendingResolution (next-business-day invoicing restored!)");
           } else {
             csdState = "permanentlyCancelled";
             csdTheorem = "missed_40_day_window_triggers_permanent_cancellation";
-            appendLog("Filed aclaración late on Day " + d + " (> 40) → permanentlyCancelled under Art. 17-H");
+            appendLog("Filed aclaracion late on Day " + d + " (> 40) -> permanentlyCancelled under Art. 17-H");
           }
         } else if (csdState === "permanentlyCancelled") {
           csdTheorem = "cancelled_csd_is_absorbing";
-          appendLog("Absorbing state: permanentlyCancelled cannot be restored via aclaración");
+          appendLog("Absorbing state: permanentlyCancelled cannot be restored via aclaracion");
         } else {
-          appendLog("Aclaración applies when temporarilyRestricted (current: " + csdState + ")");
+          appendLog("Aclaracion applies when temporarilyRestricted (current: " + csdState + ")");
         }
         renderCSD();
       });
@@ -806,9 +1248,9 @@
           if (d > 40) {
             csdState = "permanentlyCancelled";
             csdTheorem = "missed_40_day_window_triggers_permanent_cancellation";
-            appendLog("40-day window expired (Day " + d + " > 40) → permanentlyCancelled under Art. 17-H");
+            appendLog("40-day window expired (Day " + d + " > 40) -> permanentlyCancelled under Art. 17-H");
           } else {
-            appendLog("Window not yet expired on Day " + d + " (≤ 40); still temporarilyRestricted");
+            appendLog("Window not yet expired on Day " + d + " (<= 40); still temporarilyRestricted");
           }
         } else {
           appendLog("Deadline expiry applies when temporarilyRestricted");
@@ -820,7 +1262,7 @@
         if (csdState === "restoredPendingResolution") {
           csdState = "active";
           csdTheorem = "favorable_resolution_restores_active";
-          appendLog("SAT resolved favorably (≤ 10 days) → active");
+          appendLog("SAT resolved favorably (<= 10 days) -> active");
         } else {
           appendLog("SAT resolution applies in restoredPendingResolution state");
         }
@@ -831,7 +1273,7 @@
         if (csdState === "restoredPendingResolution") {
           csdState = "permanentlyCancelled";
           csdTheorem = "unfavorable_resolution_cancels_csd";
-          appendLog("SAT resolved unfavorably → permanentlyCancelled (Art. 17-H)");
+          appendLog("SAT resolved unfavorably -> permanentlyCancelled (Art. 17-H)");
         } else {
           appendLog("SAT resolution applies in restoredPendingResolution state");
         }
@@ -854,9 +1296,13 @@
         const rate = compliant ? 0 : 16;
         const exposure = compliant ? 0 : amount * 0.16;
 
-        document.getElementById("cfdi-rate").textContent = rate + "%";
+        const rateEl = document.getElementById("cfdi-rate");
+        rateEl.textContent = rate + "%";
+        rateEl.style.color = compliant ? "var(--ok)" : "var(--danger)";
         document.getElementById("cfdi-rate-sub").textContent = compliant ? "LIVA Art. 29 fr. IV inc. i) compliant" : "Reclassified to 16% domestic IVA";
-        document.getElementById("cfdi-exposure").textContent = fmtMxn(exposure);
+        const expEl = document.getElementById("cfdi-exposure");
+        expEl.textContent = fmtMxn(exposure);
+        expEl.style.color = compliant ? "var(--ok)" : "var(--danger)";
 
         const verdict = document.getElementById("cfdi-verdict");
         if (compliant) {
@@ -870,7 +1316,7 @@
           const names = missing.map(function (m) { return m.label; }).join(", ");
           verdict.className = "verdict danger";
           verdict.innerHTML =
-            "<strong>0% EXPORT INVALIDATED — 16% IVA EXPOSURE (" + fmtMxn(exposure) + ")</strong>" +
+            "<strong>0% EXPORT INVALIDATED &mdash; 16% IVA EXPOSURE (" + fmtMxn(exposure) + ")</strong>" +
             "Missing required element(s): " + names + "." +
             "<br/><span class='theorem-ref'>Lean 4: " + thms + " &middot; invalid_export_triggers_16_pct_iva</span>";
         }
