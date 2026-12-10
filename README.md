@@ -58,11 +58,29 @@ Proven theorems include `ultra_vires_iff_exceeds_statute`, `beneficial_rmf_alway
 - **`missed_40_day_window_triggers_permanent_cancellation`**: Exceeding 40 business days without *aclaración* triggers permanent CSD cancellation under CFF Art. 17-H (`cancelled_csd_is_absorbing`).
 - **CFDI 4.0 + LIVA Art. 29 fr. IV inc. i)**: Proves individually that omitting `XEXX010101000`, `ObjetoImp = "02"`, `IVA Tasa 0%`, wire payment from a foreign bank account, or a valid `Exportacion` attribute invalidates 0% export treatment and triggers 16% domestic IVA exposure (`invalid_export_triggers_16_pct_iva`).
 
+## Kernel TCB Audit (`#print axioms`)
+
+Running `lake env lean RmfSatMx/VerifyAxioms.lean` produces the following verbatim Lean 4.36.0 kernel output — **zero `sorryAx`, zero `Lean.ofReduceBool`, zero `Lean.trustCompiler`, zero custom axioms**:
+
+```text
+'RmfSatMx.ultra_vires_iff_exceeds_statute' depends on axioms: [propext, Quot.sound]
+'RmfSatMx.constitutional_supremacy_blocks_burden' depends on axioms: [propext, Quot.sound]
+'RmfSatMx.effective_tax_capped_by_statute' depends on axioms: [propext]
+'RmfSatMx.steady_earner_rmf_3_13_7_lawful' depends on axioms: [propext, Quot.sound]
+'RmfSatMx.lumpy_earner_rmf_3_13_7_creates_excess_burden' depends on axioms: [propext, Quot.sound]
+'RmfSatMx.lumpy_earner_rmf_3_13_7_ultra_vires' depends on axioms: [propext, Quot.sound]
+'RmfSatMx.timely_aclaracion_restores_invoicing_next_day' depends on axioms: [propext]
+'RmfSatMx.missed_40_day_window_triggers_permanent_cancellation' depends on axioms: [propext]
+'RmfSatMx.cancelled_csd_is_absorbing' depends on axioms: [propext]
+'RmfSatMx.invalid_export_triggers_16_pct_iva' does not depend on any axioms
+```
+
 ## Build & Verify
 
 ```bash
 lake clean
 lake build
+lake env lean RmfSatMx/VerifyAxioms.lean
 ```
 
 ## Interactive Verifier
