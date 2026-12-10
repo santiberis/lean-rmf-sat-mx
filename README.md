@@ -7,6 +7,28 @@ The first **Lean 4** formalization of **Mexico's SAT *Resolución Miscelánea Fi
 - **Proof Integrity:** **30 kernel-verified theorems**, `0 sorry`, `0 native_decide`, `0 warnings`
 - **License:** MIT
 
+## Formalization Scope: L0–L4 Ladder & Anti-Slop Guarantee
+
+Evaluated against Michael Bommarito's **L0–L4 legal formalization taxonomy** (`compiling-the-law`), this compendium separates verifiable statutory structure and executable rules from judicial interpretation:
+
+- **L0 (Official Source Provenance):** Verbatim verification against official government gazettes and portals, paired with formal negative controls rejecting regex false positives.
+- **L1 (Statutory Graph & Live CI):** Cross-law citation auditing and a live daily DOF Reform Linter watching 321 Mexican federal statutes (`lean-latam-law`).
+- **L2 (Typed Thresholds & Comparators):** 11 L0-verified strict-inequality statutory boundary holes (`< k` vs `> k`, omitting `== k`) (`lean-latam-law`).
+- **L3 (Executable Statutory Rules & State Machines):** Executable 2026 MX Payroll (`lean-latam-law`), SAT RMF 2026 vs. LISR/CFF normative hierarchy (`lean-rmf-sat-mx`), 6-chapter USMCA/T-MEC trade rules (`lean-usmca`), 35-state OAS constitutional amendment and term-limit state machines (`godel-americas`), and a Paraconsistent + Bitemporal + Defeasible Legal DSL (`lean-lex` — Belnap-Dunn 4-valued `non_explosion`, two-clock `ex tunc`/`ex nunc` + retrospective cures, `lex superior` / `specialis` / `posterior`).
+- **L4 (Disputed Facts & Judicial Weight — Explicit Non-Claim):** No compiler settles L4. None of these repositories claim to formalize ambiguous natural-language prose, resolve evidentiary disputes, or replace courts; every theorem proves properties of an explicit, inspectable mathematical specification.
+
+**Zero-Red-Flag Kernel Guarantee:** Core Lean `4.36.0`, zero Mathlib, `0 sorry`, `0 native_decide`, and `0` custom axioms.
+
+### 5-Repo Formal Law Compendium
+
+| Repository | Bommarito Levels | Scope | Status |
+| --- | --- | --- | --- |
+| [`lean-latam-law`](https://github.com/santiberis/lean-latam-law) | L0, L1, L2, L3 | 340 LATAM statutes (59,013 articles), live daily DOF Reform Linter, 11 L0 boundary holes, 2026 MX Payroll | Public |
+| [`godel-americas`](https://github.com/santiberis/godel-americas) | L3 | 35-state OAS constitutional amendment, supermajority quorums & term-limit state machines | Public |
+| [`lean-usmca`](https://github.com/santiberis/lean-usmca) | L3 | 6-chapter USMCA / T-MEC trade treaty enforcement engine | Public |
+| `lean-rmf-sat-mx` | L3 | SAT RMF 2026 vs. LISR/LIVA/CFF ultra-vires hierarchy, RESICO lumpiness & CSD/CFDI state machines | Companion module (this repo) |
+| `lean-lex` | L3 (Meta-Logic) | Paraconsistent (Belnap-Dunn `non_explosion`), bitemporal (`ex tunc`/`ex nunc`), defeasible legal DSL | Companion module |
+
 ## Architecture
 
 | Module | Legal Scope | Theorems |
