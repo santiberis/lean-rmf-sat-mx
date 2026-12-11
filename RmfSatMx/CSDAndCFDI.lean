@@ -11,10 +11,10 @@
      - Missing the 40-business-day window triggers CSD cancellation under
        CFF Art. 17-H; once the taxpayer cures the underlying irregularity and
        obtains a new CSD (CFF Art. 17-H párr. 6), invoicing is restored.
-  2. CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) (exported IT services) & RLIVA Art. 62
+  2. CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) (exported IT services) & RLIVA Art. 58
      — 0% IVA Service Export Audit Matrix:
      - Generic foreign RFC (`XEXX010101000`), `ObjetoImp = "02"`, `IVA Tasa 0%`,
-       wire paid from foreign bank account (`RLIVA Art. 62`), and valid
+       wire paid from foreign bank account (`RLIVA Art. 58`), and valid
        `Exportacion` attribute (`"01"` No aplica for services per SAT CFDI 4.0 catalog).
      - Proves every missing field invalidates 0% export treatment and exposes
        the invoice to 16% domestic IVA.
@@ -123,18 +123,18 @@ theorem cancelled_csd_can_be_reissued_after_cure :
     canIssueCFDI (stepCSD .permanentlyCancelled (.taxpayerCuresAndReissuesCSD true)) = true := by
   exact ⟨rfl, rfl, rfl⟩
 
-/-! ### Part 2: CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) & RLIVA Art. 62 IT Service Export Audit Matrix -/
+/-! ### Part 2: CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) & RLIVA Art. 58 IT Service Export Audit Matrix -/
 
 /--
   Audit checklist for a Mexican IT service-export CFDI 4.0 claiming 0% IVA under
-  LIVA Art. 29 fr. IV inc. i) (exported IT services), RLIVA Art. 62 (foreign-bank wire),
+  LIVA Art. 29 fr. IV inc. i) (exported IT services), RLIVA Art. 58 (foreign-bank wire),
   and RMF 2026 CFDI 4.0 Anexo 20 rules (`Exportacion = "01"` No aplica for services).
 -/
 structure CFDIExportInvoice where
   hasGenericForeignRFC     : Bool -- Receptor RFC = XEXX010101000
   hasObjetoImp02           : Bool -- Concepto ObjetoImp = "02" (Sí objeto de impuesto)
   hasTasaCero              : Bool -- Traslado IVA TipoFactor=Tasa, TasaOCuota=0.000000
-  hasForeignWireFromAbroad : Bool -- Payment wired from foreign bank account (RLIVA Art. 62)
+  hasForeignWireFromAbroad : Bool -- Payment wired from foreign bank account (RLIVA Art. 58)
   hasValidExportacionAttr  : Bool -- CFDI 4.0 Exportacion = "01" (No aplica) for IT services per SAT catalog
   deriving DecidableEq, Repr
 

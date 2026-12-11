@@ -951,7 +951,7 @@
     <!-- TAB 3: CFDI -->
     <section id="tab-cfdi" class="panel">
       <div class="card">
-        <h2>CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) (IT Services) &amp; RLIVA Art. 62 &mdash; 0% IVA Export Audit Matrix</h2>
+        <h2>CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) (IT Services) &amp; RLIVA Art. 58 &mdash; 0% IVA Export Audit Matrix</h2>
         <p class="card-desc">
           Verify all five mandatory statutory and Anexo 20 attributes required to defend 0% IVA on exported IT services (LIVA Art. 29 fr. IV inc. i)).
           Every missing field invalidates 0% treatment and exposes the invoice to 16% domestic IVA.
@@ -987,7 +987,7 @@
           <label class="check-item">
             <input type="checkbox" id="chk-wire" checked />
             <div>
-              <div class="check-title">Wire Payment Originating from Foreign Bank Account (RLIVA Art. 62)</div>
+              <div class="check-title">Wire Payment Originating from Foreign Bank Account (RLIVA Art. 58)</div>
               <div class="check-meta">Theorem: missing_foreign_wire_invalidates_zero_rate</div>
             </div>
           </label>
@@ -1144,7 +1144,14 @@
         excessEl.style.color = excess > 0 ? "var(--danger)" : "var(--ok)";
 
         const verdict = document.getElementById("resico-verdict");
-        if (excess > 0) {
+        if (total > RESICO_CAP) {
+          verdict.className = "verdict danger";
+          verdict.innerHTML =
+            "<strong>INELIGIBLE (EXCEEDS $3.5M RESICO CAP) &mdash; " + fmtMxn(total) + " Annual Income</strong>" +
+            "Total annual income exceeds the LISR Art. 113-E statutory ceiling of $3,500,000 MXN (<code>resicoEligible = false</code>). " +
+            "Taxpayer is disqualified from RESICO Personas F&iacute;sicas and must transition to the General Regime." +
+            "<br/><span class='theorem-ref'>Lean 4: resicoAnnualCapMxn &middot; resicoEligible (LISR Art. 113-E)</span>";
+        } else if (excess > 0) {
           verdict.className = "verdict danger";
           verdict.innerHTML =
             "<strong>ULTRA VIRES (not rmfLawful) &mdash; Excess Burden of " + fmtMxn(excess) + "</strong>" +

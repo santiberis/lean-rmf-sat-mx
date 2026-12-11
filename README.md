@@ -56,7 +56,7 @@ Proven theorems include `ultra_vires_iff_exceeds_statute`, `beneficial_rmf_alway
 ### 3. CSD Restriction State Machine & CFDI 4.0 0% Export Matrix (`RmfSatMx/CSDAndCFDI.lean`)
 - **`timely_aclaracion_restores_invoicing_next_day`**: Filing *aclaración* within `≤ 40` business days restores CFDI issuance on the next business day (CFF Art. 17-H Bis párr. 3) pending SAT's 10-day resolution window (`favorable_resolution_restores_active` enforces `days ≤ 10`).
 - **`missed_40_day_window_triggers_permanent_cancellation`** & **`cancelled_csd_can_be_reissued_after_cure`**: Exceeding 40 business days without *aclaración* cancels the CSD under CFF Art. 17-H (halting invoicing while cancelled); once the taxpayer cures the underlying irregularity and obtains a new CSD (CFF Art. 17-H párr. 6), invoicing capability is restored (`active`).
-- **CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) (exported IT services) & RLIVA Art. 62**: Proves individually that omitting `XEXX010101000`, `ObjetoImp = "02"`, `IVA Tasa 0%`, wire payment from a foreign bank account (`RLIVA Art. 62`), or a valid `Exportacion` attribute (`"01"` No aplica for services per SAT CFDI 4.0 catalog) invalidates 0% export treatment and triggers 16% domestic IVA exposure (`invalid_export_triggers_16_pct_iva`).
+- **CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) (exported IT services) & RLIVA Art. 58**: Proves individually that omitting `XEXX010101000`, `ObjetoImp = "02"`, `IVA Tasa 0%`, wire payment from a foreign bank account (`RLIVA Art. 58`), or a valid `Exportacion` attribute (`"01"` No aplica for services per SAT CFDI 4.0 catalog) invalidates 0% export treatment and triggers 16% domestic IVA exposure (`invalid_export_triggers_16_pct_iva`).
 
 ## Kernel TCB Audit (`#print axioms`)
 
