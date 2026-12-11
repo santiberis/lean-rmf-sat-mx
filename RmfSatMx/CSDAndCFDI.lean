@@ -3,16 +3,19 @@
 
   Formalization of:
   1. CFF Art. 17-H Bis & Art. 17-H — *Certificado de Sello Digital (CSD)*
-     Temporary Restriction State Machine:
+     Temporary Restriction & Reissue State Machine:
      - Temporary restriction halts CFDI issuance.
      - Filing *aclaración* within ≤ 40 business days restores invoicing on the
        next business day (CFF Art. 17-H Bis párr. 3) pending SAT's 10-day
        resolution (párr. 4).
-     - Missing the 40-business-day window triggers permanent cancellation under
-       CFF Art. 17-H.
-  2. CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) — 0% IVA Service Export Audit Matrix:
+     - Missing the 40-business-day window triggers CSD cancellation under
+       CFF Art. 17-H; once the taxpayer cures the underlying irregularity and
+       obtains a new CSD (CFF Art. 17-H párr. 6), invoicing is restored.
+  2. CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) (exported IT services) & RLIVA Art. 62
+     — 0% IVA Service Export Audit Matrix:
      - Generic foreign RFC (`XEXX010101000`), `ObjetoImp = "02"`, `IVA Tasa 0%`,
-       wire paid from foreign bank account, and valid `Exportacion` attribute.
+       wire paid from foreign bank account (`RLIVA Art. 62`), and valid
+       `Exportacion` attribute (`"01"` No aplica for services per SAT CFDI 4.0 catalog).
      - Proves every missing field invalidates 0% export treatment and exposes
        the invoice to 16% domestic IVA.
 
@@ -43,6 +46,7 @@ inductive CSDAction where
   | taxpayerFilesAclaracion (businessDay : Nat)
   | deadlineExpires (businessDaysElapsed : Nat)
   | satResolves (favorable : Bool) (resolutionDays : Nat)
+  | taxpayerCuresAndReissuesCSD (irregularityCured : Bool)
   deriving DecidableEq, Repr
 
 /-- Whether the taxpayer is legally able to stamp/issue CFDI invoices. -/
@@ -55,6 +59,8 @@ def canIssueCFDI : CSDStatus → Bool
 /-- Deterministic transition function for CFF Art. 17-H Bis & Art. 17-H. -/
 def stepCSD (s : CSDStatus) (a : CSDAction) : CSDStatus :=
   match s, a with
+  | .permanentlyCancelled, .taxpayerCuresAndReissuesCSD cured =>
+      if cured then .active else .permanentlyCancelled
   | .permanentlyCancelled, _ => .permanentlyCancelled
   | .active, .satRestricts => .temporarilyRestricted
   | .temporarilyRestricted, .taxpayerFilesAclaracion d =>
@@ -63,8 +69,10 @@ def stepCSD (s : CSDStatus) (a : CSDAction) : CSDStatus :=
   | .temporarilyRestricted, .deadlineExpires d =>
       if d > csdAclaracionDeadlineDays then .permanentlyCancelled
       else .temporarilyRestricted
-  | .restoredPendingResolution, .satResolves favorable _ =>
-      if favorable then .active else .permanentlyCancelled
+  | .restoredPendingResolution, .satResolves favorable days =>
+      if days ≤ csdSatResolutionDeadlineDays then
+        if favorable then .active else .permanentlyCancelled
+      else .restoredPendingResolution
   | status, _ => status
 
 /-- Theorem 18: Temporary restriction under CFF Art. 17-H Bis immediately halts CFDI issuance. -/
@@ -92,33 +100,42 @@ theorem missed_40_day_window_triggers_permanent_cancellation (d : Nat) (h : d > 
   have hlt : 40 < d := h
   simp [stepCSD, csdAclaracionDeadlineDays, hlt, canIssueCFDI]
 
-/-- Theorem 21: A favorable SAT resolution within 10 business days restores full active status. -/
-theorem favorable_resolution_restores_active (days : Nat) (_h : days ≤ 10) :
+/-- Theorem 21: A favorable SAT resolution within the 10-business-day statutory window
+    (CFF Art. 17-H Bis párr. 4) restores full active status. -/
+theorem favorable_resolution_restores_active (days : Nat) (h : days ≤ 10) :
     stepCSD .restoredPendingResolution (.satResolves true days) = .active := by
-  rfl
+  simp [stepCSD, csdSatResolutionDeadlineDays, h]
 
-/-- Theorem 22: An unfavorable SAT resolution permanently cancels the CSD under CFF Art. 17-H. -/
-theorem unfavorable_resolution_cancels_csd (days : Nat) :
+/-- Theorem 22: An unfavorable SAT resolution within the 10-business-day statutory window
+    cancels the CSD under CFF Art. 17-H. -/
+theorem unfavorable_resolution_cancels_csd (days : Nat) (h : days ≤ 10) :
     stepCSD .restoredPendingResolution (.satResolves false days) = .permanentlyCancelled := by
-  rfl
-
-/-- Theorem 23: Permanent cancellation under CFF Art. 17-H is an absorbing terminal state. -/
-theorem cancelled_csd_is_absorbing (a : CSDAction) :
-    stepCSD .permanentlyCancelled a = .permanentlyCancelled := by
-  rfl
-
-/-! ### Part 2: CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) Export Audit Matrix -/
+  simp [stepCSD, csdSatResolutionDeadlineDays, h]
 
 /--
-  Audit checklist for a Mexican service-export CFDI 4.0 claiming 0% IVA under
-  LIVA Art. 29 fr. IV inc. i) and RMF 2026 CFDI 4.0 Anexo 20 rules.
+  Theorem 23: Under CFF Art. 17-H (sixth paragraph), a cancelled CSD halts invoicing
+  while cancelled, and once the taxpayer cures the underlying irregularity and obtains
+  a new CSD, invoicing capability is restored (`active`).
+-/
+theorem cancelled_csd_can_be_reissued_after_cure :
+    canIssueCFDI .permanentlyCancelled = false ∧
+    stepCSD .permanentlyCancelled (.taxpayerCuresAndReissuesCSD true) = .active ∧
+    canIssueCFDI (stepCSD .permanentlyCancelled (.taxpayerCuresAndReissuesCSD true)) = true := by
+  exact ⟨rfl, rfl, rfl⟩
+
+/-! ### Part 2: CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) & RLIVA Art. 62 IT Service Export Audit Matrix -/
+
+/--
+  Audit checklist for a Mexican IT service-export CFDI 4.0 claiming 0% IVA under
+  LIVA Art. 29 fr. IV inc. i) (exported IT services), RLIVA Art. 62 (foreign-bank wire),
+  and RMF 2026 CFDI 4.0 Anexo 20 rules (`Exportacion = "01"` No aplica for services).
 -/
 structure CFDIExportInvoice where
   hasGenericForeignRFC     : Bool -- Receptor RFC = XEXX010101000
   hasObjetoImp02           : Bool -- Concepto ObjetoImp = "02" (Sí objeto de impuesto)
   hasTasaCero              : Bool -- Traslado IVA TipoFactor=Tasa, TasaOCuota=0.000000
-  hasForeignWireFromAbroad : Bool -- Payment wired from foreign bank account (LIVA Art. 29 fr. IV)
-  hasValidExportacionAttr  : Bool -- CFDI 4.0 Exportacion attribute aligned with Anexo 20
+  hasForeignWireFromAbroad : Bool -- Payment wired from foreign bank account (RLIVA Art. 62)
+  hasValidExportacionAttr  : Bool -- CFDI 4.0 Exportacion = "01" (No aplica) for IT services per SAT catalog
   deriving DecidableEq, Repr
 
 /-- Decidable check for 0% IVA export compliance. -/

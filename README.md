@@ -42,7 +42,7 @@ Evaluated against Michael Bommarito's **L0–L4 legal formalization taxonomy** (
 ## Key Formalized Results
 
 ### 1. Constitutional & Statutory Supremacy (`RmfSatMx/Hierarchy.lean`)
-Under **CFF Art. 33 fr. I inc. g)** and **CPEUM Art. 31 fr. IV**, an SAT *Resolución Miscelánea Fiscal* rule is lawful iff it creates **no greater tax burden** and **no stricter disqualification** than the underlying federal statute:
+Under **CFF Art. 33 fr. I inc. g)** and **CPEUM Art. 31 fr. IV**, our formal model encodes the tax-burden legality criterion that an SAT *Resolución Miscelánea Fiscal* rule is lawful iff it creates **no greater tax burden** and **no stricter disqualification** than the underlying federal statute (explicit modeling assumption: `beneficial_rmf_always_lawful` and `enforceableTax := min` abstract away non-burden separation-of-powers challenges and assume effective administrative/judicial enforcement of the statutory cap):
 ```lean
 def rmfLawful (statute rmf : TaxRuleEffect) : Prop :=
   rmf.taxPayable ≤ statute.taxPayable ∧ (statute.eligible = true → rmf.eligible = true)
@@ -51,12 +51,12 @@ Proven theorems include `ultra_vires_iff_exceeds_statute`, `beneficial_rmf_alway
 
 ### 2. RESICO Lumpiness Asymmetry (`RmfSatMx/ResicoRMF.lean`)
 - **`steady_earner_rmf_3_13_7_neutral`**: For any constant monthly income `m`, RMF Regla 3.13.7 (definitive monthly payments, no annual return) produces the exact same tax as LISR Art. 113-F annual reconciliation — a pure compliance benefit (`steady_earner_rmf_3_13_7_lawful`).
-- **`lumpy_earner_rmf_3_13_7_creates_excess_burden`**: Constructive witness earning `$600,000 MXN` in 1 month and `$0` in 11 months pays **`$15,000 MXN`** (`2.50%`) under RMF Regla 3.13.7 vs. **`$6,600 MXN`** (`1.10%`) under LISR Art. 113-F — an exact **`$8,400 MXN` excess burden**, proving `¬ rmfLawful` and `isUltraVires` if enforced mandatorily without statutory annual reconciliation.
+- **`lumpy_earner_rmf_3_13_7_creates_excess_burden`**: Constructive witness earning `$600,000 MXN` in 1 month and `$0` in 11 months pays **`$15,000 MXN`** (`2.50%`) under RMF Regla 3.13.7 vs. **`$6,600 MXN`** (`1.10%`) under LISR Art. 113-F — an exact **`$8,400 MXN`** difference. Under `LISR Art. 113-F` annual reconciliation, a taxpayer who can file an annual return faces a cash-flow / time-value burden (`saldo a favor` refundable after year-end), whereas mandatory monthly-definitive enforcement without annual reconciliation creates the full `$8,400 MXN` excess burden (`¬ rmfLawful` and `isUltraVires`).
 
 ### 3. CSD Restriction State Machine & CFDI 4.0 0% Export Matrix (`RmfSatMx/CSDAndCFDI.lean`)
-- **`timely_aclaracion_restores_invoicing_next_day`**: Filing *aclaración* within `≤ 40` business days restores CFDI issuance on the next business day (CFF Art. 17-H Bis párr. 3) pending SAT's 10-day resolution window.
-- **`missed_40_day_window_triggers_permanent_cancellation`**: Exceeding 40 business days without *aclaración* triggers permanent CSD cancellation under CFF Art. 17-H (`cancelled_csd_is_absorbing`).
-- **CFDI 4.0 + LIVA Art. 29 fr. IV inc. i)**: Proves individually that omitting `XEXX010101000`, `ObjetoImp = "02"`, `IVA Tasa 0%`, wire payment from a foreign bank account, or a valid `Exportacion` attribute invalidates 0% export treatment and triggers 16% domestic IVA exposure (`invalid_export_triggers_16_pct_iva`).
+- **`timely_aclaracion_restores_invoicing_next_day`**: Filing *aclaración* within `≤ 40` business days restores CFDI issuance on the next business day (CFF Art. 17-H Bis párr. 3) pending SAT's 10-day resolution window (`favorable_resolution_restores_active` enforces `days ≤ 10`).
+- **`missed_40_day_window_triggers_permanent_cancellation`** & **`cancelled_csd_can_be_reissued_after_cure`**: Exceeding 40 business days without *aclaración* cancels the CSD under CFF Art. 17-H (halting invoicing while cancelled); once the taxpayer cures the underlying irregularity and obtains a new CSD (CFF Art. 17-H párr. 6), invoicing capability is restored (`active`).
+- **CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) (exported IT services) & RLIVA Art. 62**: Proves individually that omitting `XEXX010101000`, `ObjetoImp = "02"`, `IVA Tasa 0%`, wire payment from a foreign bank account (`RLIVA Art. 62`), or a valid `Exportacion` attribute (`"01"` No aplica for services per SAT CFDI 4.0 catalog) invalidates 0% export treatment and triggers 16% domestic IVA exposure (`invalid_export_triggers_16_pct_iva`).
 
 ## Kernel TCB Audit (`#print axioms`)
 
@@ -71,7 +71,8 @@ Running `lake env lean RmfSatMx/VerifyAxioms.lean` produces the following verbat
 'RmfSatMx.lumpy_earner_rmf_3_13_7_ultra_vires' depends on axioms: [propext, Quot.sound]
 'RmfSatMx.timely_aclaracion_restores_invoicing_next_day' depends on axioms: [propext]
 'RmfSatMx.missed_40_day_window_triggers_permanent_cancellation' depends on axioms: [propext]
-'RmfSatMx.cancelled_csd_is_absorbing' depends on axioms: [propext]
+'RmfSatMx.favorable_resolution_restores_active' depends on axioms: [propext]
+'RmfSatMx.cancelled_csd_can_be_reissued_after_cure' depends on axioms: [propext]
 'RmfSatMx.invalid_export_triggers_16_pct_iva' does not depend on any axioms
 ```
 

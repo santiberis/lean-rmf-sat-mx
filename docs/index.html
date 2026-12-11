@@ -906,8 +906,8 @@
             <div class="stage-sub">Next-day restoration (&le; 40d)</div>
           </div>
           <div class="stage" data-stage="permanentlyCancelled">
-            <div class="stage-title">4. Permanently Cancelled</div>
-            <div class="stage-sub">Art. 17-H &mdash; Absorbing state</div>
+            <div class="stage-title">4. Cancelled CSD</div>
+            <div class="stage-sub">Art. 17-H &mdash; Reissuable after cure</div>
           </div>
         </div>
 
@@ -938,9 +938,10 @@
         </div>
 
         <div class="control-row">
-          <strong>3. SAT Resolution (10-business-day statutory window):</strong>
-          <button class="btn primary" id="csd-btn-fav">SAT Resolves Favorable</button>
-          <button class="btn danger" id="csd-btn-unfav">SAT Resolves Unfavorable</button>
+          <strong>3. SAT Resolution (10-business-day statutory window) &amp; Art. 17-H Cure:</strong>
+          <button class="btn primary" id="csd-btn-fav">SAT Resolves Favorable (&le;10d)</button>
+          <button class="btn danger" id="csd-btn-unfav">SAT Resolves Unfavorable (&le;10d)</button>
+          <button class="btn primary" id="csd-btn-reissue">4. Cure Irregularity &amp; Reissue CSD (Art. 17-H)</button>
         </div>
 
         <div class="log-box" id="csd-log"></div>
@@ -950,9 +951,9 @@
     <!-- TAB 3: CFDI -->
     <section id="tab-cfdi" class="panel">
       <div class="card">
-        <h2>CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) &mdash; 0% IVA Export Audit Matrix</h2>
+        <h2>CFDI 4.0 + LIVA Art. 29 fr. IV inc. i) (IT Services) &amp; RLIVA Art. 62 &mdash; 0% IVA Export Audit Matrix</h2>
         <p class="card-desc">
-          Verify all five mandatory statutory and Anexo 20 attributes required to defend 0% IVA on exported services.
+          Verify all five mandatory statutory and Anexo 20 attributes required to defend 0% IVA on exported IT services (LIVA Art. 29 fr. IV inc. i)).
           Every missing field invalidates 0% treatment and exposes the invoice to 16% domestic IVA.
         </p>
 
@@ -986,14 +987,14 @@
           <label class="check-item">
             <input type="checkbox" id="chk-wire" checked />
             <div>
-              <div class="check-title">Wire Payment Originating from Foreign Bank Account (LIVA Art. 29 fr. IV)</div>
+              <div class="check-title">Wire Payment Originating from Foreign Bank Account (RLIVA Art. 62)</div>
               <div class="check-meta">Theorem: missing_foreign_wire_invalidates_zero_rate</div>
             </div>
           </label>
           <label class="check-item">
             <input type="checkbox" id="chk-exp" checked />
             <div>
-              <div class="check-title">Valid CFDI 4.0 <code>Exportacion</code> Attribute (Anexo 20)</div>
+              <div class="check-title">Valid CFDI 4.0 <code>Exportacion = &quot;01&quot;</code> (No aplica) for IT Services (SAT Catalog / Anexo 20)</div>
               <div class="check-meta">Theorem: missing_exportacion_attr_invalidates_zero_rate</div>
             </div>
           </label>
@@ -1234,8 +1235,8 @@
             appendLog("Filed aclaracion late on Day " + d + " (> 40) -> permanentlyCancelled under Art. 17-H");
           }
         } else if (csdState === "permanentlyCancelled") {
-          csdTheorem = "cancelled_csd_is_absorbing";
-          appendLog("Absorbing state: permanentlyCancelled cannot be restored via aclaracion");
+          csdTheorem = "cancelled_csd_can_be_reissued_after_cure";
+          appendLog("Cancelled CSD cannot be restored via aclaracion alone — cure irregularity & reissue CSD under Art. 17-H");
         } else {
           appendLog("Aclaracion applies when temporarilyRestricted (current: " + csdState + ")");
         }
@@ -1273,9 +1274,20 @@
         if (csdState === "restoredPendingResolution") {
           csdState = "permanentlyCancelled";
           csdTheorem = "unfavorable_resolution_cancels_csd";
-          appendLog("SAT resolved unfavorably -> permanentlyCancelled (Art. 17-H)");
+          appendLog("SAT resolved unfavorably (<= 10 days) -> permanentlyCancelled (Art. 17-H)");
         } else {
           appendLog("SAT resolution applies in restoredPendingResolution state");
+        }
+        renderCSD();
+      });
+
+      document.getElementById("csd-btn-reissue").addEventListener("click", function () {
+        if (csdState === "permanentlyCancelled") {
+          csdState = "active";
+          csdTheorem = "cancelled_csd_can_be_reissued_after_cure";
+          appendLog("Taxpayer cured underlying irregularity & obtained new CSD (CFF Art. 17-H) -> active (invoicing restored)");
+        } else {
+          appendLog("CSD cure & reissue applies when permanentlyCancelled (current: " + csdState + ")");
         }
         renderCSD();
       });

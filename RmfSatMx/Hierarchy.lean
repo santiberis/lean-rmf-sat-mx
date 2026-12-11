@@ -54,8 +54,10 @@ def isUltraVires (statute rmf : TaxRuleEffect) : Prop :=
   rmf.taxPayable > statute.taxPayable ∨ (statute.eligible = true ∧ rmf.eligible = false)
 
 /--
-  Enforceable tax under constitutional supremacy: a taxpayer may always elect
-  the statutory cap when an RMF rule exceeds it, or the RMF benefit when lower.
+  Modeling assumption for enforceable tax under constitutional supremacy:
+  assuming the taxpayer invokes the statutory cap when an RMF rule exceeds it
+  (or elects an unchallenged taxpayer-favorable RMF benefit when lower), the
+  modeled enforceable liability is `min statute.taxPayable rmf.taxPayable`.
 -/
 def enforceableTax (statute rmf : TaxRuleEffect) : Nat :=
   min statute.taxPayable rmf.taxPayable
@@ -113,8 +115,10 @@ theorem ultra_vires_iff_exceeds_statute (statute rmf : TaxRuleEffect) :
       omega
 
 /--
-  Theorem 5: Any RMF rule that reduces or maintains tax payable without
-  restricting eligibility is unconditionally lawful under CFF Art. 33 fr. I inc. g).
+  Theorem 5 (within the `rmfLawful` modeling assumption): An RMF rule that reduces or
+  maintains tax payable without restricting eligibility satisfies `rmfLawful` under
+  this CFF Art. 33 fr. I inc. g) model (abstracting away non-tax-burden separation-of-powers
+  or statutory-delegation challenges).
 -/
 theorem beneficial_rmf_always_lawful (statute rmf : TaxRuleEffect)
     (htax : rmf.taxPayable ≤ statute.taxPayable)

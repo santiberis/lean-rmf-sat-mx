@@ -21,5 +21,6 @@ lake env lean RmfSatMx/VerifyAxioms.lean
 #print axioms RmfSatMx.lumpy_earner_rmf_3_13_7_ultra_vires
 #print axioms RmfSatMx.timely_aclaracion_restores_invoicing_next_day
 #print axioms RmfSatMx.missed_40_day_window_triggers_permanent_cancellation
-#print axioms RmfSatMx.cancelled_csd_is_absorbing
+#print axioms RmfSatMx.favorable_resolution_restores_active
+#print axioms RmfSatMx.cancelled_csd_can_be_reissued_after_cure
 #print axioms RmfSatMx.invalid_export_triggers_16_pct_iva
