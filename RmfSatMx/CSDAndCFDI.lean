@@ -32,6 +32,12 @@ def csdAclaracionDeadlineDays : Nat := 40
 /-- Statutory 10-business-day SAT resolution window (CFF Art. 17-H Bis párr. 4). -/
 def csdSatResolutionDeadlineDays : Nat := 10
 
+/-- Whether SAT issued its *aclaración* ruling within the 10-business-day statutory target.
+    Under CFF Art. 17-H Bis, a late SAT ruling (`days > 10`) is NOT voided and still
+    transitions the CSD state. -/
+def isTimelySatResolution (days : Nat) : Bool :=
+  days ≤ csdSatResolutionDeadlineDays
+
 /-- Lifecycle status of a taxpayer's *Certificado de Sello Digital (CSD)*. -/
 inductive CSDStatus where
   | active
@@ -69,10 +75,8 @@ def stepCSD (s : CSDStatus) (a : CSDAction) : CSDStatus :=
   | .temporarilyRestricted, .deadlineExpires d =>
       if d > csdAclaracionDeadlineDays then .permanentlyCancelled
       else .temporarilyRestricted
-  | .restoredPendingResolution, .satResolves favorable days =>
-      if days ≤ csdSatResolutionDeadlineDays then
-        if favorable then .active else .permanentlyCancelled
-      else .restoredPendingResolution
+  | .restoredPendingResolution, .satResolves favorable _ =>
+      if favorable then .active else .permanentlyCancelled
   | status, _ => status
 
 /-- Theorem 18: Temporary restriction under CFF Art. 17-H Bis immediately halts CFDI issuance. -/
@@ -100,17 +104,31 @@ theorem missed_40_day_window_triggers_permanent_cancellation (d : Nat) (h : d > 
   have hlt : 40 < d := h
   simp [stepCSD, csdAclaracionDeadlineDays, hlt, canIssueCFDI]
 
-/-- Theorem 21: A favorable SAT resolution within the 10-business-day statutory window
-    (CFF Art. 17-H Bis párr. 4) restores full active status. -/
-theorem favorable_resolution_restores_active (days : Nat) (h : days ≤ 10) :
-    stepCSD .restoredPendingResolution (.satResolves true days) = .active := by
-  simp [stepCSD, csdSatResolutionDeadlineDays, h]
+/-- Theorem 21: A favorable SAT resolution (timely within 10 business days or late)
+    restores full active status under CFF Art. 17-H Bis párr. 4. -/
+theorem favorable_resolution_restores_active (days : Nat) (_h : days ≤ 10) :
+    stepCSD .restoredPendingResolution (.satResolves true days) = .active := rfl
 
-/-- Theorem 22: An unfavorable SAT resolution within the 10-business-day statutory window
+/-- Theorem 22: An unfavorable SAT resolution (timely within 10 business days or late)
     cancels the CSD under CFF Art. 17-H. -/
-theorem unfavorable_resolution_cancels_csd (days : Nat) (h : days ≤ 10) :
-    stepCSD .restoredPendingResolution (.satResolves false days) = .permanentlyCancelled := by
-  simp [stepCSD, csdSatResolutionDeadlineDays, h]
+theorem unfavorable_resolution_cancels_csd (days : Nat) (_h : days ≤ 10) :
+    stepCSD .restoredPendingResolution (.satResolves false days) = .permanentlyCancelled := rfl
+
+/-- Late SAT rulings (`days > 10`) still transition CSD state rather than leaving the CSD
+    stuck in `restoredPendingResolution` (CFF Art. 17-H Bis does not void late rulings). -/
+theorem late_sat_resolution_still_transitions (days : Nat) :
+    stepCSD .restoredPendingResolution (.satResolves true days) = .active ∧
+    stepCSD .restoredPendingResolution (.satResolves false days) = .permanentlyCancelled ∧
+    canIssueCFDI (stepCSD .restoredPendingResolution (.satResolves false days)) = false :=
+  ⟨rfl, rfl, rfl⟩
+
+/-- Concrete witness at business day 11 (`days > 10`): late denial cancels CSD and halts CFDI;
+    late approval restores full `.active` status. -/
+theorem late_sat_ruling_day_11_transitions :
+    stepCSD .restoredPendingResolution (.satResolves false 11) = .permanentlyCancelled ∧
+    stepCSD .restoredPendingResolution (.satResolves true 11) = .active ∧
+    isTimelySatResolution 11 = false := by
+  decide
 
 /--
   Theorem 23: Under CFF Art. 17-H (sixth paragraph), a cancelled CSD halts invoicing
